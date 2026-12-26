@@ -13,6 +13,7 @@ import requests
 import sounddevice as sd
 
 import hands
+import memory
 import personality
 from brains import BrainError, make_brain
 from paths import CHATS_DIR
@@ -84,6 +85,7 @@ class Turn:
     def __init__(self, number, text, eager_id=None):
         self.reply_id, self.eager_id = f"r-{number}", eager_id
         self.messages = [{"role": "user", "content": text}]
+        self.words = text  # only what they said themselves, nothing added
         self.text, self.spoken, self.replied = text, "", False
         self.committed, self.cancelled = threading.Event(), threading.Event()
         self.done = []  # what a plan did on the Mac for this turn, in case another brain has to take over
@@ -94,10 +96,11 @@ class Conversation:
         """get_settings() -> dict with fish_key, llm_key, llm_model, brain, voice and mic.
         take_over(text) -> True when what was said means the chat should step aside, like "transcribe".
         reach is a hands.Hands, for clicking and typing inside apps."""
-        self.reach, self.tools = reach, TOOLS + (hands.TOOLS if reach else [])
+        self.reach, self.tools = reach, TOOLS + memory.TOOLS + (hands.TOOLS if reach else [])
         self.take_over, self.plan, self.turns = take_over, None, collections.deque(maxlen=KEEP_TURNS)
         self.notify, self.get_settings, self.run_command, self.on_end = notify, get_settings, run_command, on_end
         self.active = False
+        self.told, self.to_forget = set(), None  # memories the plan already has, and the one waiting for a yes
         self.lock = threading.Lock()
 
     # ------------------------------------------------------------------ start and stop
@@ -125,6 +128,7 @@ class Conversation:
         self.stop()
 
     def _open_plan(self):
+        self.told = set()
         try:
             self.plan = make_brain(self.settings["brain"], self._persona(), self.tools, self._plan_tool)
             if self.plan:
@@ -390,7 +394,9 @@ class Conversation:
                         for m in t.messages if m["role"] in ("user", "assistant") and m.get("content")]
                 notes = ["The chat so far:\n" + "\n".join(past)] if past else []
                 self.caught_up = True
-        text = "\n".join([f"({n})" for n in notes] + [turn.text])
+        new = [r for r in self._recall(turn) if (r["id"], r["updated"]) not in self.told]  # a plan keeps what it was told before
+        self.told |= {(r["id"], r["updated"]) for r in new}
+        text = "\n".join([f"({n})" for n in notes + ([memory.as_notes(new)] if new else [])] + [turn.text])
         t, first = time.time(), []
 
         def say(piece):
@@ -473,7 +479,7 @@ class Conversation:
                 self._send(turn, "I can't reach your plan. Check it in the Brain tab.", last=True)
                 return
             self._send(turn, "Your plan isn't answering, so I've switched to OpenRouter. ")
-        system = {"role": "system", "content": self._persona()}
+        system = {"role": "system", "content": "\n\n".join(filter(None, [self._persona(), memory.as_notes(self._recall(turn))]))}
         with self.lock:
             past = [{**m, "content": "(an old look at the screen)"} if m["role"] == "tool" and len(m["content"]) > 500 else dict(m)
                     for t in list(self.turns) if t is not turn for m in t.messages]
@@ -509,6 +515,39 @@ class Conversation:
             return
         self._finish(turn, text)
 
+    def _recall(self, turn):
+        words = turn.words
+        if len(words.split()) < 4:  # "and my brother?" needs what came before it
+            words = " ".join([*(t.words for t in list(self.turns)[-2:] if t is not turn), words])
+        return memory.store.recall(words)
+
+    def _memory_tool(self, name, arguments):
+        turn = self.current
+        if not memory.ON:
+            return "Your memory is switched off. They can turn it on in the Memory tab."
+        if name == "forget_memory":
+            asked, self.to_forget = self.to_forget, None
+            before = next((t for t in reversed(self.turns) if t is not turn), None)
+            if asked and before is asked[1] and memory.agreed(turn.words):
+                memory.store.delete(asked[0]["id"])
+                return f"Forgotten for good: {asked[0]['text']!r}. Don't use it again."
+            found = memory.store.to_forget(str(arguments.get("about") or ""))
+            if not found:
+                return "Nothing like that is saved."
+            self.to_forget = found, turn
+            return f"Not deleted yet. Ask them exactly this and stop: You told me, {found['text']}. Shall I forget it?"
+        text, quote = str(arguments.get("text") or ""), str(arguments.get("quote") or "")
+        said = " | ".join(memory.plain(t.words) for t in [*list(self.turns)[-6:], turn])
+        if len(text) > 200 or len(quote.split()) < 2 or memory.plain(quote) not in said:
+            return "Not saved. The quote has to be the user's own words from this chat, copied exactly."
+        if re.search(r"\b(?:you|your|yours|the user|they|their)\b", text, re.I) and not re.search(r"\b(?:you|your|yours|the user|they|their)\b", quote, re.I):
+            return "Not saved yet. Write it the way they'd say it, with I and my, then call this again."
+        replaces = str(arguments.get("replaces") or "").strip("[] ").lower()
+        old = next((r["text"] for r in memory.store.all() if len(replaces) >= 6 and r["id"].startswith(replaces)), "")
+        return {"saved": "Saved.", "changed": f"Saved. This one is gone now: {old!r}. If it held anything else that's still true, save that part again with the same quote as before.", "same": "You already had that one.",
+                "secret": "Not saved. Passwords, keys, card and account numbers are never kept. Tell them that."}.get(
+                    memory.store.save(text, quote, "asked", replaces), "Not saved.")
+
     def _use_tool(self, call, stopped=lambda: False, again=lambda name, arguments: False):
         name = call["function"]["name"]
         if self.ending or stopped():
@@ -533,6 +572,13 @@ class Conversation:
                 result = f"It failed: {exc}"
             print(f"  hands: {name} {[k for k in arguments]} -> {result.split(chr(10))[0][:60]!r}  {int((time.time() - t) * 1000)}ms")
             self.last_heard = time.time()
+            return result
+        if name in memory.TOOL_NAMES:
+            try:
+                result = self._memory_tool(name, json.loads(call["function"]["arguments"] or "{}"))
+            except Exception as exc:
+                result = f"It failed: {exc or type(exc).__name__}"
+            print(f"  memory: {name} -> {result[:60]!r}")
             return result
         if name != "mac_command":
             return "No such tool."

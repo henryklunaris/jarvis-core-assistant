@@ -37,13 +37,15 @@ Dictation: say "Hey Core, transcribe" and a little waveform bubble shows at the 
 
 The **Personality** tab changes how Core talks and what he knows about you. It saves to `personality.json`, which is gitignored.
 
+The **Memory** tab shows what you've asked him to remember, like "Hey Core, remember that I like my coffee black". Say "forget that" or use the tab to delete one. Memories live in a local Qdrant database in `~/Library/Application Support/Core/memory`, and a small model (about 64 MB, downloaded once) finds the ones that fit what you're asking.
+
 Recordings of ignored phrases and failed dictations are deleted after 7 days. Change that under **Privacy**.
 
 To fix words it gets wrong, open the **Dictionary** tab in the window: add a word and the ways it gets misheard, and it's used straight away. It saves to `vocabulary.json`, which is gitignored so your words stay private (`vocabulary.example.json` is the starter list).
 
 **Inside apps:** with "Hey Core" or in a live chat, Core can also click, type, scroll and press a few keys in the app in front. Ask for things like "make a new folder called Holidays" or "search for lo-fi in Spotify". A glowing ring shows what he's about to click. He asks before anything that looks like sending, buying, posting or deleting, he can't use password boxes, and Terminal, System Settings and password managers are off limits. Say "stop" or click him to cancel. It works from the names apps give their buttons, so an app that doesn't label things well will be harder for him.
 
-**Privacy note:** dictation and conversations are optional, and they're the two features that send your voice off your Mac. During a conversation, everything your mic hears goes to Fish Audio, and the text goes to Claude Haiku through OpenRouter. It's also written to `~/Library/Application Support/Core/core.log`. For dictation, the audio between "transcribe" and "stop transcribing" is uploaded to Fish Audio along with your dictionary words. It only goes to OpenAI, directly or through OpenRouter, if you pick that model or Fish can't answer. What you write in Personality is sent with your chats and questions. When you ask for something inside an app, the names and text showing in that window go to the brain you picked too. If you don't want your audio leaving your Mac, just don't use either one. Everything else Jev hears is transcribed locally by Whisper, and only the text of your commands after "Hey Core" is sent to TypeSafe.
+**Privacy note:** dictation and conversations are optional, and they're the two features that send your voice off your Mac. During a conversation, everything your mic hears goes to Fish Audio, and the text goes to Claude Haiku through OpenRouter. It's also written to `~/Library/Application Support/Core/core.log`. For dictation, the audio between "transcribe" and "stop transcribing" is uploaded to Fish Audio along with your dictionary words. It only goes to OpenAI, directly or through OpenRouter, if you pick that model or Fish can't answer. What you write in Personality is sent with your chats and questions, and so are any memories that fit what you asked. When you ask for something inside an app, the names and text showing in that window go to the brain you picked too. If you don't want your audio leaving your Mac, just don't use either one. Everything else Jev hears is transcribed locally by Whisper, and only the text of your commands after "Hey Core" is sent to TypeSafe.
 
 Anything that isn't a command ("who wrote Hamlet") goes to Claude Haiku via OpenRouter and gets spoken back.
 
@@ -174,6 +176,7 @@ Below 0.65 confidence it asks you to say it again, twice in a row and it gives u
 - `errand.py` runs a "Hey Core" request that needs steps inside an app
 - `hands.py` clicking and typing inside apps, with its safety checks, and `halo.py` the glowing ring
 - `paths.py` where dictations, recordings and the log are kept
+- `memory.py` what you asked him to remember, and finding it again
 - `personality.py` how he talks and what he knows about you
 - `dictation.py` and `bubble.py` dictation and its waveform bubble, `vocabulary.example.json` its word fixes (copy to `vocabulary.json`)
 - `assistant_ui.py` the window: status, mode switch, and the Home (stats), Dictionary, Apps, Dictation history, Privacy, Settings (microphone) and Keys tabs

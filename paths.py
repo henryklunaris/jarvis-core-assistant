@@ -7,6 +7,8 @@ HISTORY = os.path.join(DATA, "dictations.jsonl")
 FAILED_DIR = os.path.join(DATA, "failed dictations")  # audio of any part that couldn't be written down
 CLIPS_DIR = os.path.join(DATA, "ignored phrases")  # what it heard that wasn't for Core, to improve "Hey Core"
 CHATS_DIR = os.path.join(DATA, "chat recordings")  # Core's side of live chats, only while RECORD_CHATS is on
+MEMORY_DIR = os.path.join(DATA, "memory")  # what you asked Core to remember, a small Qdrant database
+MODELS_DIR = os.path.join(DATA, "models")  # the small model that searches it
 LOG_FILE = os.path.join(DATA, "core.log")
 os.makedirs(DATA, exist_ok=True)
 

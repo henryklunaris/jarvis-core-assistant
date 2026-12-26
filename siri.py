@@ -5,6 +5,7 @@ from dotenv import load_dotenv
 from pynput import keyboard
 from paths import CLIPS_DIR
 from secrets_store import get_secret
+import memory
 import personality
 from errand import STOP, Errand
 from hands import Hands
@@ -395,6 +396,18 @@ REPLIES = {
     "timer_unclear": ["[clear throat] How long for?"],
     "timer_done": ["[cheerful] Time's up!", "[chuckling] Ding ding, time's up."],
     "reminder_done": ["[cheerful] Hey, just a reminder: {label}.", "Reminder: {label}."],
+    "mem_saved": ["I'll remember that.", "[cheerful] Got it, I'll remember.", "Noted, I won't forget."],
+    "mem_same": ["I've already got that one."],
+    "mem_off": ["My memory's switched off. You can turn it on in the Memory tab."],
+    "mem_secret": ["I don't keep passwords, keys or card numbers, sorry."],
+    "mem_long": ["That's a bit long for me. Can you give me the short version?"],
+    "mem_what": ["What should I remember?"],
+    "mem_none": ["I don't have anything like that saved."],
+    "mem_ask": ["You told me: {text}. Shall I forget it?"],
+    "mem_forgotten": ["Done, it's forgotten."],
+    "mem_kept": ["Alright, I'll keep it."],
+    "mem_never": ["No problem."],
+    "mem_all": ["You can clear all of it in the Memory tab. I won't do that by voice."],
     "unsupported": ["[chuckling] I know what you want, I just can't do that one yet."],
 }
 
@@ -621,13 +634,13 @@ def spell_out(text):
 
 
 def ask_llm(text):
-    before = earlier()
+    before, notes = earlier(), memory.as_notes(memory.store.recall(text))
     asked = f"(Their last few commands, in case this follows on from them:\n{before})\n\n{text}" if before else text
     t = time.time()
     r = requests.post("https://openrouter.ai/api/v1/chat/completions",
                       headers={"Authorization": f"Bearer {OR_KEY}"},
                       json={"model": LLM_MODEL, "max_tokens": 80, "usage": {"include": True},
-                            "messages": [{"role": "system", "content": personality.prompt(personality.ANSWER_RULES)},
+                            "messages": [{"role": "system", "content": "\n\n".join(filter(None, [personality.prompt(personality.ANSWER_RULES), notes]))},
                                          {"role": "user", "content": asked}]}, timeout=30)
     r.raise_for_status()
     j = r.json()
@@ -850,6 +863,47 @@ def warm_cache():
 
 # --------------------------------------------------------------------------- One turn
 misses = 0
+memory_asked = {"kind": None, "id": None, "at": 0.0}  # "What should I remember?" or "Shall I forget it?", waiting for an answer
+
+
+def memory_waiting():
+    return memory_asked["kind"] and time.time() - memory_asked["at"] < 30
+
+
+def memory_turn(text, notify, follow_up=False):
+    """"Remember that..." and "forget that...", without an LLM. Returns None if it isn't about memory, else whether he asked something back."""
+    kind = memory_asked["kind"] if memory_waiting() else None
+    id_, memory_asked["kind"] = memory_asked["id"], None
+    fact, gone = memory.fact_in(text), memory.forget_in(text)
+    if kind == "forget" and memory.agreed(text):
+        memory.store.delete(id_)
+        key, fmt = "mem_forgotten", {}
+    elif kind and STOP.match(text):
+        key, fmt = "mem_kept" if kind == "forget" else "mem_never", {}
+    elif kind == "forget" and re.match(r"\W*(?:no|nope|don'?t|keep)\b", text, re.I):
+        key, fmt = "mem_kept", {}
+    elif kind == "what" and follow_up and fact is None and gone is None:
+        fact = text
+    elif fact is None and gone is None:
+        return None
+    if fact or fact == "" or gone is not None:
+        fmt = {}
+        if not memory.ON:
+            key = "mem_off"
+        elif gone is not None:
+            found = memory.store.to_forget(gone) if gone != "everything" else None
+            key, fmt = ("mem_ask", {"text": found["text"]}) if found else ("mem_all" if gone == "everything" else "mem_none", {})
+            memory_asked.update(kind="forget" if found else None, id=found and found["id"])
+        elif fact:
+            key = "mem_" + memory.store.save(fact, text)
+        else:
+            key = "mem_what"
+            memory_asked.update(kind="what", id=None)
+    line = say_line(key, **fmt)
+    say(line, notify)
+    memory_asked["at"] = time.time()  # the clock starts once he's finished asking
+    emit(notify, "Ready", line)
+    return key in ("mem_ask", "mem_what")
 
 
 def emit(notify, state, detail=""):
@@ -935,6 +989,8 @@ def handle(text, stt_ms=None, notify=None, quiet=False, errand=None, spelled=Fal
         errand(text)
         return
     kind, payload = ("actions", [(1, "media_named", song, "media_named", {})]) if song else decide(ans)
+    if memory.ABOUT_ME.search(text):
+        kind = "llm"
     if kind == "split":
         payload = split_actions(text, ans)
         kind = "actions" if payload else "clarify"
@@ -1256,7 +1312,9 @@ def run_voice_assistant(notify=None, controls=None, mode="ptt", mic="", auto_ent
                     print(f"\n> answered: {text!r}")
                     run_errand(text)
                 else:
-                    again = handle(text, stt_ms, notify, quiet, run_errand if can_reach() else None)
+                    again = memory_turn(fix_names(text), notify, quiet or not rec.wake)
+                    if again is None:
+                        again = handle(text, stt_ms, notify, quiet, run_errand if can_reach() else None)
                     if again and rec.wake:  # he asked them to repeat it, so they don't need his name again
                         armed_until[0] = time.time() + WAKE_WINDOW
                         emit(notify, "Listening", "Go ahead\u2026")
@@ -1442,6 +1500,7 @@ def run_voice_assistant(notify=None, controls=None, mode="ptt", mic="", auto_ent
 
     start_timer_loop(timer_done)
     threading.Thread(target=warm_cache, daemon=True).start()
+    threading.Thread(target=memory.store.warm, daemon=True).start()
     threading.Thread(target=wake_loop, daemon=True).start()
     set_mode(mode)
     print("ready. ctrl+c to quit.")

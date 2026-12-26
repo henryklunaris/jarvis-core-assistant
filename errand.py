@@ -45,6 +45,7 @@ class Errand(Conversation):
         self.asked = False
         before = f"(Their last few commands, only for working out what they mean now, don't do these again:\n{earlier})\n\n" if earlier else ""
         self.current = turn = self._new_turn(before + text)
+        turn.words = text
         turn.committed.set()
         self.over = threading.Event()
         threading.Thread(target=self._work, args=(turn, self.over), daemon=True).start()

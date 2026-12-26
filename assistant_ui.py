@@ -5,6 +5,7 @@ import re
 import queue
 import sys
 import threading
+import time
 
 import objc
 from AppKit import (
@@ -44,12 +45,13 @@ from AppKit import (
     NSWindowStyleMaskMiniaturizable,
     NSWindowStyleMaskTitled,
 )
-from Foundation import NSObject, NSTimer, NSUserDefaults
+from Foundation import NSIndexSet, NSObject, NSTimer, NSUserDefaults
 from bubble import Bubble
 from brains import BRAINS, PLANS, connect, plan_status
 from character import SKINS, Character
 from conversation import LIVE, VOICES
 from halo import Halo
+import memory
 import personality
 from dictation import HISTORY, STT_MODELS, WHISPERS, read_vocab, save_vocab
 from paths import LOG_FILE, tidy
@@ -62,7 +64,7 @@ NORMAL, FLOATING = 0, 3  # NSNormalWindowLevel, NSFloatingWindowLevel
 SIDEBAR_MATERIAL = 7  # NSVisualEffectMaterialSidebar
 HINTS = {"ptt": "Hold right Option to talk", "wake": "Say “Hey Core”, then your command"}
 MODES = ("ptt", "wake")
-TABS = (("home", "Home"), ("dict", "Dictionary"), ("apps", "Apps"), ("hist", "Dictation history"), ("priv", "Privacy"), ("settings", "Settings"), ("persona", "Personality"), ("brain", "Brain"), ("keys", "Keys"))
+TABS = (("home", "Home"), ("dict", "Dictionary"), ("apps", "Apps"), ("hist", "Dictation history"), ("priv", "Privacy"), ("settings", "Settings"), ("persona", "Personality"), ("memory", "Memory"), ("brain", "Brain"), ("keys", "Keys"))
 TYPING_WPM, SPEAKING_WPM = 40, 150  # average typing vs talking speed, for "time saved"
 ACTION_NAMES = {"app_open": "Open app", "app_quit": "Quit app", "app_hide": "Hide app", "app_minimise": "Minimise",
                 "app_focus": "Switch to app", "media_play": "Play", "media_pause": "Pause", "media_next": "Next track",
@@ -75,9 +77,9 @@ HOW_TO = ("Click the character in the corner, or say “Hey Core, let’s talk�
           "“Hey Core, transcribe” starts dictating. “Stop transcribing” pastes it at your cursor.")
 KEEP_FOR = (("1 day", 1), ("7 days", 7), ("30 days", 30), ("Forever", 0))  # how long recordings stay on the Mac
 PRIVACY = (
-    ("Stays on your Mac", "Everything the mic hears. Whisper listens for \u201cHey Core\u201d on your Mac and ignores anything that isn't for Core, keeping a recording for as long as you choose below. Your dictations and logs are in Library/Application Support/Core."),
+    ("Stays on your Mac", "Everything the mic hears. Whisper listens for \u201cHey Core\u201d on your Mac and ignores anything that isn't for Core, keeping a recording for as long as you choose below. Your dictations, memories and logs are in Library/Application Support/Core, and aren't encrypted."),
     ("TypeSafe (Jev)  \u00b7  text", "Only the words after \u201cHey Core\u201d, like \u201copen Spotify\u201d, to work out what to do."),
-    ("OpenRouter, Anthropic or OpenAI  \u00b7  text", "Questions go to Claude Haiku on OpenRouter, and so do live chats unless you pick a plan in Brain. Your last 5 commands go too when they're needed to follow you. What you write in Personality goes with them, and so do the names and text on screen when you ask Core to do something inside an app. Dictation audio only goes to OpenAI, directly or through OpenRouter, if you choose it in Settings or Fish can't answer."),
+    ("OpenRouter, Anthropic or OpenAI  \u00b7  text", "Questions go to Claude Haiku on OpenRouter, and so do live chats unless you pick a plan in Brain. Your last 5 commands go too when they're needed to follow you. What you write in Personality goes with them, and so do any memories that fit what you asked, and the names and text on screen when you ask Core to do something inside an app. Dictation audio only goes to OpenAI, directly or through OpenRouter, if you choose it in Settings or Fish can't answer."),
     ("Fish Audio  \u00b7  audio and text", "Everything your mic hears during a live chat. Dictation audio, only between \u201ctranscribe\u201d and \u201cstop transcribing\u201d, with your dictionary words so it spells them right. Otherwise only the text of its replies, to turn into its voice."),
 )
 KEY_ROWS = (
@@ -151,6 +153,8 @@ class AppDelegate(NSObject):
         self.brain = self._saved(defaults, "brain", [b[0] for b in BRAINS])
         self.stt_model = self._saved(defaults, "stt_model", [m for _, m in STT_MODELS])
         self.whisper = self._saved(defaults, "whisper", [m for _, m in WHISPERS])
+        memory.ON = defaults.objectForKey_("memory") is None or bool(defaults.boolForKey_("memory"))
+        memory.store.on_change = lambda: self.performSelectorOnMainThread_withObject_waitUntilDone_("memoryChanged:", None, False)
         self.chime = defaults.objectForKey_("chime") is None or bool(defaults.boolForKey_("chime"))
         self.keep_days = defaults.integerForKey_("keep_days") if defaults.objectForKey_("keep_days") is not None else 7
         if self.keep_days not in [d for _, d in KEEP_FOR]:
@@ -188,7 +192,7 @@ class AppDelegate(NSObject):
         self._build_sidebar(root)
         self._build_header(root)
         self.pages = {"home": self._build_home(), "dict": self._build_dictionary(), "apps": self._build_apps(), "hist": self._build_history(),
-                      "priv": self._build_privacy(), "settings": self._build_settings(), "persona": self._build_persona(), "brain": self._build_brain(), "keys": self._build_keys()}
+                      "priv": self._build_privacy(), "settings": self._build_settings(), "persona": self._build_persona(), "memory": self._build_memory(), "brain": self._build_brain(), "keys": self._build_keys()}
         for page in self.pages.values():
             root.addSubview_(page)
         self._select_tab("keys" if missing_secrets() else "home")
@@ -519,6 +523,103 @@ class AppDelegate(NSObject):
         page.addSubview_(self.persona_message)
         return page
 
+    @objc.python_method
+    def _build_memory(self):
+        page = self._page("Memory", "Say \u201cHey Core, remember that\u2026\u201d and it shows up here. Double-click one to change it.")
+        self.memory_box = NSButton.checkboxWithTitle_target_action_("Remember things", self, "memorySwitched:")
+        self.memory_box.setFrame_(NSMakeRect(PAGE_W - 154, PAGE_H - 46, 134, 24))
+        self.memory_box.setState_(1 if memory.ON else 0)
+        page.addSubview_(self.memory_box)
+        top = PAGE_H - 118
+        self.new_memory = text_field(NSMakeRect(24, top, 518, 26), "Something to remember, like \u201cI like my coffee black\u201d")
+        self.new_memory.setTarget_(self)
+        self.new_memory.setAction_("addMemory:")
+        page.addSubview_(self.new_memory)
+        page.addSubview_(button("Remember", self, "addMemory:", NSMakeRect(550, top - 2, 116, 30)))
+        self.memory_table = self._table(page, NSMakeRect(24, 56, PAGE_W - 48, top - 70),
+                                        (("text", "What he remembers", 430), ("when", "Since", 95), ("pinned", "Pinned", 64)))
+        for ident in ("when", "pinned"):
+            self.memory_table.tableColumnWithIdentifier_(ident).setEditable_(False)
+        page.addSubview_(button("Forget", self, "forgetMemory:", NSMakeRect(20, 14, 90, 30)))
+        self.pin_button = button("Pin", self, "pinMemory:", NSMakeRect(112, 14, 80, 30))
+        page.addSubview_(self.pin_button)
+        self.memory_message = label("", NSMakeRect(202, 20, PAGE_W - 226, 20), 12, NSColor.secondaryLabelColor(), 0.0)
+        page.addSubview_(self.memory_message)
+        self.memories = []
+        return page
+
+    @objc.python_method
+    def _with_memory(self, work):
+        """Runs work off the main thread, then shows the new list and whatever it returned."""
+        def go():
+            try:
+                said = work()  # None leaves the message as it is
+                rows = memory.store.all()
+            except Exception as exc:
+                said, rows = f"Memory isn't working: {exc or type(exc).__name__}", None
+            self.performSelectorOnMainThread_withObject_waitUntilDone_("showMemories:", {"said": said, "rows": rows}, False)
+        threading.Thread(target=go, daemon=True).start()
+
+    def showMemories_(self, found):
+        if found["rows"] is not None:
+            row = self.memory_table.selectedRow()
+            chosen = self.memories[row]["id"] if 0 <= row < len(self.memories) else None
+            self.memories = [dict(r) for r in found["rows"]]
+            self.memory_table.reloadData()
+            at = next((i for i, r in enumerate(self.memories) if r["id"] == chosen), None)
+            if at is None:
+                self.memory_table.deselectAll_(None)
+            else:
+                self.memory_table.selectRowIndexes_byExtendingSelection_(NSIndexSet.indexSetWithIndex_(at), False)
+        if found["said"] is not None:
+            self.memory_message.setStringValue_(found["said"] or ("" if memory.ON else "Switched off: nothing new is saved, and he won't use these."))
+
+    def memoryChanged_(self, _):
+        if not self.pages["memory"].isHidden():
+            self._with_memory(lambda: None)
+
+    def memorySwitched_(self, sender):
+        memory.ON = sender.state() == 1
+        NSUserDefaults.standardUserDefaults().setBool_forKey_(memory.ON, "memory")
+        self._with_memory(lambda: "He'll remember things again" if memory.ON else "")
+
+    def addMemory_(self, _sender):
+        text = self.new_memory.stringValue().strip()
+        if not text:
+            self.memory_message.setStringValue_("Write something first")
+            return
+        said = {"saved": "Saved", "same": "He already has that one", "secret": "Passwords, keys and card numbers aren't kept", "off": "Switch on \u201cRemember things\u201d first",
+                "long": f"Too long, keep it under {memory.LONGEST} letters"}
+        self.new_memory.setStringValue_("")
+        self._with_memory(lambda: said[memory.store.save(text, source="typed")])
+
+    @objc.python_method
+    def _chosen_memory(self):
+        row = self.memory_table.selectedRow()
+        if not 0 <= row < len(self.memories):
+            self.memory_message.setStringValue_("Pick one in the list first")
+            return None
+        return self.memories[row]
+
+    def forgetMemory_(self, _sender):
+        chosen = self._chosen_memory()
+        if chosen:
+            self._with_memory(lambda: memory.store.delete(chosen["id"]) or "Forgotten for good")
+
+    def pinMemory_(self, _sender):
+        chosen = self._chosen_memory()
+        if chosen:
+            self._with_memory(lambda: memory.store.pin(chosen["id"], not chosen["pinned"]) or ("Unpinned" if chosen["pinned"] else "Pinned, so he always keeps it in mind"))
+
+    def tableViewSelectionDidChange_(self, note):
+        if note.object() != getattr(self, "memory_table", None):
+            return
+        row = self.memory_table.selectedRow()
+        chosen = self.memories[row] if 0 <= row < len(self.memories) else None
+        self.pin_button.setTitle_("Unpin" if chosen and chosen["pinned"] else "Pin")
+        if chosen:
+            self.memory_message.setStringValue_("You typed this one here" if chosen["source"] == "typed" else f"You said: \u201c{chosen['quote']}\u201d")
+
     def savePersona_(self, _sender):
         try:
             personality.save(*(str(box.string()) for box in self.persona_boxes))
@@ -770,6 +871,8 @@ class AppDelegate(NSObject):
             self._load_history()
         if key == "home":
             self._load_stats()
+        if key == "memory":
+            self._with_memory(lambda: "")
         if key == "settings":
             self._load_mics()
         if key == "brain":
@@ -807,6 +910,8 @@ class AppDelegate(NSObject):
             return len(self.apps)
         if table == getattr(self, "hist_table", None):
             return len(self.history)
+        if table == getattr(self, "memory_table", None):
+            return len(self.memories)
         return len(getattr(self, "visible", []))
 
     def tableView_objectValueForTableColumn_row_(self, table, column, row):
@@ -816,11 +921,20 @@ class AppDelegate(NSObject):
             return {"say": key.replace("_", " "), "app": app}.get(ident, ", ".join(heard))
         if table == getattr(self, "hist_table", None):
             return self.history[row][ident]
+        if table == getattr(self, "memory_table", None):
+            entry = self.memories[row]
+            return {"when": time.strftime("%-d %b %Y", time.localtime(entry["created"])), "pinned": "Yes" if entry["pinned"] else ""}.get(ident, entry["text"])
         word, alts = self.vocab[self.visible[row]]
         return word if ident == "word" else ", ".join(alts)
 
     def tableView_setObjectValue_forTableColumn_row_(self, table, value, column, row):
         value = str(value or "").strip()
+        if table == getattr(self, "memory_table", None):
+            entry = self.memories[row]
+            if value and value != entry["text"]:
+                said = {"changed": "Changed", "gone": "That one was already forgotten", "secret": "Passwords, keys and card numbers aren't kept", "long": f"Too long, keep it under {memory.LONGEST} letters"}
+                self._with_memory(lambda: said[memory.store.edit(entry["id"], value)])
+            return
         if table == getattr(self, "apps_table", None):
             entry, ident = self.apps[row], column.identifier()
             if ident == "heard":
@@ -1096,6 +1210,7 @@ class AppDelegate(NSObject):
             NSEvent.removeMonitor_(self.global_monitor)
         if getattr(self, "local_monitor", None):
             NSEvent.removeMonitor_(self.local_monitor)
+        memory.store.close()
 
 
 def build_menu():
