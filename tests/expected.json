@@ -1,0 +1,223 @@
+{
+ "open Spotify": [
+  "open -a Spotify",
+  "application \"Spotify\" is running"
+ ],
+ "close Spotify": [
+  "tell application \"Spotify\" to quit"
+ ],
+ "hide Brave": [
+  "id of application \"Brave Browser\"",
+  "tell application \"System Events\" to set visible of (first application process whose bundle identifier is \"com.x.y\") to false"
+ ],
+ "minimise Notes": [
+  "asks the LLM",
+  "asks them to repeat it"
+ ],
+ "switch to Chrome": [
+  "tell application \"Google Chrome\" to activate"
+ ],
+ "open youtube.com": [
+  "open https://youtube.com"
+ ],
+ "open github dot com in Brave": [
+  "open -a Brave Browser https://github.com"
+ ],
+ "open a new tab": [
+  "tell application \"System Events\" to get name of first application process whose frontmost is true",
+  "open -a Google Chrome",
+  "application \"Google Chrome\" is running",
+  "tell application \"Google Chrome\" to activate",
+  "tell application \"System Events\" to keystroke \"t\" using command down"
+ ],
+ "turn it up": [
+  "output volume of (get volume settings)",
+  "set volume output volume 60"
+ ],
+ "turn the volume down": [
+  "output volume of (get volume settings)",
+  "set volume output volume 20"
+ ],
+ "mute": [
+  "set volume output muted true"
+ ],
+ "unmute": [
+  "set volume output muted false"
+ ],
+ "set the volume to loud": [
+  "set volume output volume 75"
+ ],
+ "turn Spotify down": [
+  "tell application \"Spotify\" to get sound volume",
+  "tell application \"Spotify\" to set sound volume to 20"
+ ],
+ "mute Spotify": [
+  "tell application \"Spotify\" to set sound volume to 0"
+ ],
+ "dark mode on": [
+  "tell application \"System Events\" to tell appearance preferences to set dark mode to true"
+ ],
+ "turn off dark mode": [
+  "tell application \"System Events\" to tell appearance preferences to set dark mode to false"
+ ],
+ "play": [
+  "tell application \"Spotify\" to play",
+  "tell application \"Spotify\" to player state",
+  "tell application \"Spotify\" to play",
+  "tell application \"Spotify\" to player state",
+  "tell application \"Spotify\" to play",
+  "tell application \"Spotify\" to player state",
+  "tell application \"Spotify\" to play",
+  "tell application \"Spotify\" to player state",
+  "tell application \"Spotify\" to play",
+  "tell application \"Spotify\" to player state",
+  "tell application \"Spotify\" to play",
+  "tell application \"Spotify\" to player state",
+  "tell application \"Spotify\" to play",
+  "tell application \"Spotify\" to player state",
+  "tell application \"Spotify\" to play",
+  "tell application \"Spotify\" to player state",
+  "tell application \"Spotify\" to play",
+  "tell application \"Spotify\" to player state",
+  "tell application \"Spotify\" to play",
+  "tell application \"Spotify\" to player state",
+  "tell application \"Spotify\" to play",
+  "tell application \"Spotify\" to player state",
+  "tell application \"Spotify\" to play",
+  "tell application \"Spotify\" to player state"
+ ],
+ "pause the music": [
+  "tell application \"Spotify\" to pause"
+ ],
+ "next song": [
+  "tell application \"Spotify\" to next track"
+ ],
+ "go back a song": [
+  "tell application \"Spotify\"\nif player position > 3 then\nprevious track\ndelay 0.3\nend if\nprevious track\nend tell"
+ ],
+ "set a timer for five minutes": [
+  "timers: 1"
+ ],
+ "set a timer for two and a half hours": [
+  "timers: 1"
+ ],
+ "remind me in 20 minutes to call Sam": [
+  "timers: 2"
+ ],
+ "how long is left": [
+  "timers: 2"
+ ],
+ "cancel the timer": [
+  "timers: 1"
+ ],
+ "cancel all timers": [],
+ "lock the screen": [
+  "tell application \"System Events\" to keystroke \"q\" using {control down, command down}"
+ ],
+ "put the Mac to sleep": [
+  "pmset sleepnow"
+ ],
+ "open Spotify and turn it down": [
+  "open -a Spotify",
+  "application \"Spotify\" is running",
+  "tell application \"Spotify\" to get sound volume",
+  "tell application \"Spotify\" to set sound volume to 20"
+ ],
+ "pause the music and turn on dark mode": [
+  "tell application \"Spotify\" to pause",
+  "tell application \"System Events\" to tell appearance preferences to set dark mode to true"
+ ],
+ "play Bohemian Rhapsody": [
+  "finds Bohemian Rhapsody on Spotify"
+ ],
+ "play something by Queen on Spotify": [
+  "finds Queen on Spotify"
+ ],
+ "play some jazz": [
+  "finds jazz on Spotify"
+ ],
+ "write a note about chickens": [
+  "works inside an app: write a note about chickens"
+ ],
+ "send Anna a message saying hi": [
+  "works inside an app: send Anna a message saying hi"
+ ],
+ "search YouTube for cats": [
+  "asks the LLM"
+ ],
+ "what's the capital of France": [
+  "asks the LLM"
+ ],
+ "how tall is Everest": [
+  "asks the LLM"
+ ],
+ "tell me a joke": [],
+ "hello there": [],
+ "thank you": [],
+ "blah fork the": [
+  "asks the LLM",
+  "asks them to repeat it"
+ ],
+ "close it": [
+  "asks the LLM",
+  "asks them to repeat it"
+ ],
+ "do that again": [
+  "asks the LLM",
+  "asks them to repeat it"
+ ],
+ "open it": [
+  "asks the LLM",
+  "asks them to repeat it"
+ ],
+ "what do you remember about me": [
+  "asks the LLM"
+ ],
+ "close the tab": [
+  "works inside an app: close the tab"
+ ],
+ "scroll down": [
+  "works inside an app: scroll down"
+ ],
+ "play the first one": [
+  "tell application \"Spotify\" to play",
+  "tell application \"Spotify\" to player state",
+  "tell application \"Spotify\" to play",
+  "tell application \"Spotify\" to player state",
+  "tell application \"Spotify\" to play",
+  "tell application \"Spotify\" to player state",
+  "tell application \"Spotify\" to play",
+  "tell application \"Spotify\" to player state",
+  "tell application \"Spotify\" to play",
+  "tell application \"Spotify\" to player state",
+  "tell application \"Spotify\" to play",
+  "tell application \"Spotify\" to player state",
+  "tell application \"Spotify\" to play",
+  "tell application \"Spotify\" to player state",
+  "tell application \"Spotify\" to play",
+  "tell application \"Spotify\" to player state",
+  "tell application \"Spotify\" to play",
+  "tell application \"Spotify\" to player state",
+  "tell application \"Spotify\" to play",
+  "tell application \"Spotify\" to player state",
+  "tell application \"Spotify\" to play",
+  "tell application \"Spotify\" to player state",
+  "tell application \"Spotify\" to play",
+  "tell application \"Spotify\" to player state"
+ ],
+ "open my downloads folder": [
+  "works inside an app: open my downloads folder"
+ ],
+ "remind me to stretch": [],
+ "lower the volume a bit": [
+  "output volume of (get volume settings)",
+  "set volume output volume 20"
+ ],
+ "skip this": [
+  "tell application \"Spotify\" to next track"
+ ],
+ "resume": [
+  "asks the LLM",
+  "asks them to repeat it"
+ ]
+}

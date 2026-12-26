@@ -5,10 +5,7 @@ import re
 import subprocess
 import time
 
-import requests
-
-import keys
-from brains import LLM_MODEL
+from brains import quick_llm
 
 # Add an app with a line in apps.json: "name": "App Name", or {"app", "say", "heard_as"} for extras
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "apps.json")) as f:
@@ -153,12 +150,8 @@ def find_url(text):
     m = re.search(r"\b((?:[\w-]+\.)+(?:com|co\.uk|org|net|io|ai|dev|tv|app|me|uk|gov|edu)(?:/\S*)?)", t, re.I)
     if m:
         return "https://" + m[1].lower().rstrip(".,!?")
-    r = requests.post("https://openrouter.ai/api/v1/chat/completions", headers={"Authorization": f"Bearer {keys.OPENROUTER}"},
-                      json={"model": LLM_MODEL, "max_tokens": 40,
-                            "messages": [{"role": "system", "content": "Reply with only the full https URL the user wants to open, or NONE. If they want to search or find something, give that site's search results URL, or Google's if no site is named."},
-                                         {"role": "user", "content": text}]}, timeout=15)
-    r.raise_for_status()
-    url = r.json()["choices"][0]["message"]["content"].strip()
+    url, _, _ = quick_llm("Reply with only the full https URL the user wants to open, or NONE. If they want to search or find something, "
+                          "give that site's search results URL, or Google's if no site is named.", text, 40, wait=15)
     return url if url.startswith("http") else None
 
 

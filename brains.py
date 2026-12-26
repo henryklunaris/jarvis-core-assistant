@@ -9,6 +9,9 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import requests
+
+import keys
 from paths import DATA
 
 # id, name in Settings, which app runs it, model
@@ -27,7 +30,19 @@ CODEX_OFF = ("shell_tool", "unified_exec", "computer_use", "browser_use", "brows
 TOKEN = secrets.token_hex(24)
 
 
+LLM_URL = "https://openrouter.ai/api/v1/chat/completions"
 LLM_MODEL = "anthropic/claude-haiku-4.5"  # on OpenRouter, for quick questions and as the backup brain
+
+
+def quick_llm(system, text, most, wait=30, **extra):
+    """One question to OpenRouter, up to this many tokens back. Returns (reply, ms, cost in dollars or None)."""
+    t = time.time()
+    r = requests.post(LLM_URL, headers={"Authorization": f"Bearer {keys.OPENROUTER}"}, timeout=wait,
+                      json={"model": LLM_MODEL, "max_tokens": most, "usage": {"include": True}, **extra,
+                            "messages": [{"role": "system", "content": system}, {"role": "user", "content": text}]})
+    r.raise_for_status()
+    j = r.json()
+    return (j["choices"][0]["message"]["content"] or "").strip(), int((time.time() - t) * 1000), (j.get("usage") or {}).get("cost")
 
 
 class BrainError(Exception):

@@ -6,7 +6,6 @@ import queue
 import re
 import threading
 import time
-import wave
 
 import numpy as np
 import requests
@@ -15,12 +14,9 @@ import sounddevice as sd
 import hands
 import memory
 import personality
-from brains import BrainError, make_brain
-from paths import CHATS_DIR
+from brains import LLM_URL, BrainError, make_brain
 
-LLM_URL = "https://openrouter.ai/api/v1/chat/completions"
 MIC_RATE, VOICE_RATE = 16000, 24000
-RECORD_CHATS = False  # for testing: keeps Core's voice from each live chat, never the microphone
 MIC_BLOCK = 640  # 40ms, Fish wants 20 to 100ms at a time
 IDLE_SECS = 60  # hangs up by itself, since silence is billed too
 KEEP_TURNS = 20
@@ -45,40 +41,6 @@ TOOLS = [
     {"type": "function", "function": {"name": "end_chat", "description": "End the conversation when the user is finished.",
                                       "parameters": {"type": "object", "properties": {}}}},
 ]
-
-
-class Tape:
-    """Core's voice exactly as Fish sent it, plus a list of what happened when."""
-    def __init__(self):
-        self.sound = self.notes = None
-        if not RECORD_CHATS:
-            return
-        try:
-            os.makedirs(CHATS_DIR, exist_ok=True)
-            path = os.path.join(CHATS_DIR, time.strftime("%Y-%m-%d %H-%M-%S"))
-            self.sound, self.notes, self.size = wave.open(path + ".wav", "wb"), open(path + ".txt", "w", encoding="utf-8"), 0
-            self.sound.setnchannels(1)
-            self.sound.setsampwidth(2)
-            self.sound.setframerate(VOICE_RATE)
-        except OSError as exc:
-            print(f"  can't record this chat: {exc}")
-            self.sound = None
-
-    def hear(self, event):
-        if not self.sound:
-            return
-        if event.type == "audio":
-            self.sound.writeframes(event.data)
-            self.size += len(event.data)
-        else:
-            words = getattr(event, "text", None) or getattr(event, "heard_text", None) or ""
-            self.notes.write(f"{self.size / 2 / VOICE_RATE:7.2f}s  {event.type}  {getattr(event, 'kind', '') or ''}  {words}\n")
-
-    def close(self):
-        if self.sound:
-            self.sound.close()
-            self.notes.close()
-            self.sound = None
 
 
 class Turn:
@@ -208,7 +170,7 @@ class Conversation:
 
     # ------------------------------------------------------------------ the call
     def _run(self, audio_source, play):
-        streams, problem, tape = [], None, Tape()
+        streams, problem = [], None
         started = time.time()
         try:
             from fishaudio import DuplexAudioConfig, DuplexTurns, FishAudio
@@ -232,7 +194,6 @@ class Conversation:
             ) as call:
                 self.call = call
                 for event in call:
-                    tape.hear(event)
                     self._handle(event, play)
                     if self.ending or self.hanging_up and not self.speaking:
                         break
@@ -250,7 +211,6 @@ class Conversation:
                 self.current.cancelled.set()
             for stream in streams:
                 stream.close()
-            tape.close()
             if not self.paused:
                 self._drop_plan()
             self.call, self.active, LIVE["on"] = None, False, False
@@ -534,6 +494,9 @@ class Conversation:
             found = memory.store.to_forget(str(arguments.get("about") or ""))
             if not found:
                 return "Nothing like that is saved."
+            if before and memory.asked_to_forget(before.spoken, found["text"]) and memory.agreed(turn.words):  # it asked by itself, so don't ask twice
+                memory.store.delete(found["id"])
+                return f"Forgotten for good: {found['text']!r}. Don't use it again."
             self.to_forget = found, turn
             return f"Not deleted yet. Ask them exactly this and stop: You told me, {found['text']}. Shall I forget it?"
         text, quote = str(arguments.get("text") or ""), str(arguments.get("quote") or "")

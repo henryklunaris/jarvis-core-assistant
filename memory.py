@@ -57,6 +57,12 @@ def agreed(text):
     return len(text.split()) <= 8 and not NO.search(text) and bool(YES.search(text) or re.match(r"\W*(?:please\W+)?forget (?:it|that)\b", text, re.I))
 
 
+def asked_to_forget(said, fact):
+    """True if what he said was a question about forgetting this very memory."""
+    words = {w for w in plain(fact).split() if len(w) > 2}
+    return bool(words) and said.strip().endswith("?") and bool(re.search(r"\b(?:forget|delete|remove)\b", said, re.I)) and words <= set(plain(said).split())
+
+
 def tidy_text(text):
     text = " ".join(str(text or "").split()).strip(" .,;:-")
     return text[:1].upper() + text[1:]

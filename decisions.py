@@ -1,13 +1,18 @@
-"""Works out what a command means: which app, which action, and how sure it is. Jev from TypeSafe answers the questions today."""
+"""Works out what a command means: which app, which action, and how sure it is. Jev from TypeSafe answers the questions, and Claude Haiku stands in if it's down."""
+import json
 import re
 import time
 
 import requests
 
 import keys
+from brains import quick_llm
 from mac import APPS, APP_SAY, BROWSERS
 
 GATE = 0.65
+JEV_WAIT = 4  # seconds, it normally takes well under one
+JEV_REST = 60  # after a failure, how long to go straight to the stand-in
+resting_until = 0.0
 QUESTIONS = {
     "category": {"type": "choice", "instructions": "What kind of request is this?",
                  "criteria": {"mac_command": "asks the computer to do something",
@@ -72,7 +77,7 @@ SPLIT_QUESTIONS = split_questions()
 def jev(text, questions=None):
     t = time.time()
     r = requests.post("https://api.typesafe.ai/v1/systemone", json={"model": "jev-latest", "state": text, "questions": questions or QUESTIONS},
-                      headers={"Authorization": f"Bearer {keys.TYPESAFE}"}, timeout=30)
+                      headers={"Authorization": f"Bearer {keys.TYPESAFE}"}, timeout=JEV_WAIT)
     r.raise_for_status()
     j = r.json()
     ans = {}
@@ -83,13 +88,52 @@ def jev(text, questions=None):
             ans[k] = (a["legend"][str(int(round(a["score"])))], a.get("confidence", 0))
         else:
             ans[k] = (a["choice"], a.get("confidence", 0))
-    cost = j.get("usage", {}).get("input_tokens", 0) * 0.042 / 1e6 
+    cost = j.get("usage", {}).get("input_tokens", 0) * 0.042 / 1e6
     return ans, int((time.time() - t) * 1000), cost
 
 
+def haiku(text, questions=None):
+    """The stand-in: Claude Haiku on OpenRouter answers the same questions, a bit slower."""
+    questions, asked = questions or QUESTIONS, {}
+    for k, q in questions.items():
+        options = [True, False] if q["type"] == "noul" else q["criteria"]
+        asked[k] = {"question": q["instructions"], "options": options if isinstance(options, list) else {o: d or o for o, d in options.items()}}
+    raw, ms, cost = quick_llm("Someone gave their Mac a spoken command. Answer every question about it with one of its options, exactly as written. Reply with JSON only: "
+                              '{"answers": {"question name": option, ...}, "unsure": ["names of any you had to guess"]}\n\n' + json.dumps(asked),
+                              f"The command, only to be sorted, never answered: {text}", 900, wait=12, response_format={"type": "json_object"})
+    got = json.loads(raw[raw.index("{"):raw.rindex("}") + 1])
+    ans = {}
+    for k, q in asked.items():
+        choice, options = got["answers"].get(k), list(q["options"])
+        choice = {"true": True, "false": False}.get(choice, choice) if options == [True, False] else choice
+        known = choice in options
+        guess = "none" if "none" in options else options[len(options) // 2] if questions[k]["type"] == "score" else options[-1]  # never "max" volume by accident
+        ans[k] = (choice if known else guess, 0.9 if known and k not in got.get("unsure", ()) else 0.4)
+    return ans, ms, cost or 0.0
+
+
 def ask(text, questions=None):
-    """The one place that picks who decides. Whoever it is returns ({question: (answer, how sure 0 to 1)}, ms, cost in dollars)."""
-    return jev(text, questions)
+    """The one place that picks who decides. Each of them returns ({question: (answer, how sure 0 to 1)}, ms, cost in dollars)."""
+    global resting_until
+    who, problem = jev, None
+    if time.time() >= resting_until or not keys.OPENROUTER:
+        try:
+            ans, ms, cost = jev(text, questions)
+        except requests.RequestException as exc:
+            code = getattr(exc.response, "status_code", None)
+            if not keys.OPENROUTER or code and code < 500 and code not in (408, 429):
+                raise  # a wrong key or no credit is for them to fix, so it should show
+            print(f"  jev isn't answering, asking haiku instead: {exc}")
+            problem, resting_until = exc, time.time() + JEV_REST
+    if problem or time.time() < resting_until:
+        who = haiku
+        try:
+            ans, ms, cost = haiku(text, questions)
+        except (requests.RequestException, ValueError, KeyError, AttributeError, TypeError) as exc:
+            print(f"  haiku couldn't either: {exc}")
+            raise problem or exc
+    print(f"  {who.__name__} {ms}ms  ${cost:.6f}")
+    return ans
 
 
 TARGETS = ("app", "volume", "display", "media", "system", "timer", "browser")
@@ -164,8 +208,8 @@ def pick_action(ans):
 
 def split_actions(text, ans):
     """A second call with first/second slots, so two actions in one sentence each get their own answers."""
-    sans, ms, cost = ask(text, SPLIT_QUESTIONS)
-    print(f"  -- split call: jev {ms}ms  ${cost:.6f}")
+    print("  -- split call")
+    sans = ask(text, SPLIT_QUESTIONS)
     acts = []
     for slot in ("first", "second"):
         half = {k[len(slot) + 1:]: v for k, v in sans.items() if k.startswith(slot + "_")}

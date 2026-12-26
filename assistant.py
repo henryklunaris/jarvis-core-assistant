@@ -19,7 +19,7 @@ import keys
 import memory
 import personality
 import voice
-from brains import LLM_MODEL
+from brains import LLM_MODEL, quick_llm
 from conversation import START as CHAT_START, VOICES as CHAT_VOICES, Conversation
 from decisions import GATE, ask, decide, needs_hands, song_wanted, split_actions
 from dictation import SCRIBE, START as DICTATE_START, STT_MODELS, WHISPERS, Dictation, paste
@@ -103,30 +103,18 @@ def spell_out(text):
     before = earlier()
     if not before or not keys.OPENROUTER:
         return None
-    r = requests.post("https://openrouter.ai/api/v1/chat/completions", headers={"Authorization": f"Bearer {keys.OPENROUTER}"}, timeout=8,
-                      json={"model": LLM_MODEL, "max_tokens": 60, "messages": [
-                          {"role": "system", "content": "Someone is giving a computer spoken commands. If their new words only make sense because of an earlier "
+    full, _, _ = quick_llm("Someone is giving a computer spoken commands. If their new words only make sense because of an earlier "
                            "command, reply with the new command written out in full, short and plain, like 'close Slack'. Only fill in what words like it, that, "
                            "there, again or another stand for, never add anything else. If it already makes sense by itself, is garbled, or has nothing to do "
-                           "with the earlier ones, reply NONE."},
-                          {"role": "user", "content": f"Earlier:\n{before}\n\nNew words: {text}"}]})
-    r.raise_for_status()
-    full = r.json()["choices"][0]["message"]["content"].strip().strip("'\"")
+                           "with the earlier ones, reply NONE.", f"Earlier:\n{before}\n\nNew words: {text}", 60, wait=8)
+    full = full.strip("'\"")
     return None if re.match(r"none\b", full, re.I) or len(full) > 200 or full.lower().strip(".") == text.lower().strip(".") else full
 
 
 def ask_llm(text):
     before, notes = earlier(), memory.as_notes(memory.store.recall(text))
     asked = f"(Their last few commands, in case this follows on from them:\n{before})\n\n{text}" if before else text
-    t = time.time()
-    r = requests.post("https://openrouter.ai/api/v1/chat/completions",
-                      headers={"Authorization": f"Bearer {keys.OPENROUTER}"},
-                      json={"model": LLM_MODEL, "max_tokens": 80, "usage": {"include": True},
-                            "messages": [{"role": "system", "content": "\n\n".join(filter(None, [personality.prompt(personality.ANSWER_RULES), notes]))},
-                                         {"role": "user", "content": asked}]}, timeout=30)
-    r.raise_for_status()
-    j = r.json()
-    return j["choices"][0]["message"]["content"].strip(), int((time.time() - t) * 1000), j.get("usage", {}).get("cost")
+    return quick_llm("\n\n".join(filter(None, [personality.prompt(personality.ANSWER_RULES), notes])), asked, 80)
 
 
 # --------------------------------------------------------------------------- One turn
@@ -205,8 +193,7 @@ def run_command(text):
     text = fix_names(text)
     if DICTATE_START.match(text.strip()):
         return "Dictation can't run during a chat. They need to end the chat first, then ask for it."
-    ans, jev_ms, cost = ask(text)
-    print(f"  jev {jev_ms}ms  ${cost:.6f}")
+    ans = ask(text)
     song = song_wanted(text, ans)
     if not song and needs_hands(ans):
         return ("Nothing happened: that takes steps inside an app. Open or switch to the app with mac_command first if it isn't in front, "
@@ -237,11 +224,10 @@ def handle(text, stt_ms=None, notify=None, quiet=False, errand=None, spelled=Fal
         emit(notify, "Ready", "Didn't catch anything")
         return
     emit(notify, "Thinking", text)
-    ans, jev_ms, cost = ask(text)
+    ans = ask(text)
     for k, (v, c) in ans.items():
         flag = "" if c >= GATE else "  <- below gate"
         print(f"  {k:15} {str(v):22} {c:.2f}{flag}")
-    print(f"  jev {jev_ms}ms  ${cost:.6f}")
     song = song_wanted(text, ans)
     elsewhere = song and "spotify" not in text.lower() and last_place() in ("youtube", "netflix")  # "open YouTube", then "play me X"
     if elsewhere:

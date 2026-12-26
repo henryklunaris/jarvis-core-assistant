@@ -1,10 +1,9 @@
 """Entry point for the app bundle: same as `python assistant.py --ui`, with output saved to core.log."""
 import sys
 
-from paths import LOG_FILE
+from logbook import Log
 
-log = open(LOG_FILE, "a", buffering=1, encoding="utf-8")
-sys.stdout = sys.stderr = log
+sys.stdout = sys.stderr = Log()
 
 from assistant_ui import run_app  # noqa: E402
 

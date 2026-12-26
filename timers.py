@@ -4,10 +4,8 @@ import re
 import threading
 import time
 
-import requests
-
 import keys
-from brains import LLM_MODEL
+from brains import quick_llm
 from voice import fetch_tts, say_line
 
 NUMBER_WORDS = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7,
@@ -84,18 +82,12 @@ def add_timer(secs, label=None):
 def prepare_reminder(t, said):
     """While the timer runs, have the LLM write the alert and a short name, and render the audio, so it plays instantly."""
     try:
-        r = requests.post("https://openrouter.ai/api/v1/chat/completions",
-                          headers={"Authorization": f"Bearer {keys.OPENROUTER}"},
-                          json={"model": LLM_MODEL, "max_tokens": 120, "response_format": {"type": "json_object"},
-                                "messages": [{"role": "system", "content":
-                                    "The user set a reminder with a voice assistant. Reply with JSON only: "
-                                    '{"label": "2 to 4 word name for the task, e.g. Call Sam", '
-                                    '"alert": "one short friendly sentence the assistant says out loud when the time is up, '
-                                    'speaking to the user, e.g. Hey, it\'s time to give Sam a call."}. '
-                                    "The alert may start with one tag from [cheerful] [chuckling] [sighing], or none. No markdown."},
-                                    {"role": "user", "content": said}]}, timeout=30)
-        r.raise_for_status()
-        raw = r.json()["choices"][0]["message"]["content"]
+        raw, _, _ = quick_llm("The user set a reminder with a voice assistant. Reply with JSON only: "
+                              '{"label": "2 to 4 word name for the task, e.g. Call Sam", '
+                              '"alert": "one short friendly sentence the assistant says out loud when the time is up, '
+                              'speaking to the user, e.g. Hey, it\'s time to give Sam a call."}. '
+                              "The alert may start with one tag from [cheerful] [chuckling] [sighing], or none. No markdown.",
+                              said, 120, response_format={"type": "json_object"})
         data = json.loads(raw[raw.index("{"):raw.rindex("}") + 1])
         t["label"] = data.get("label") or t["label"]
         fetch_tts(data["alert"])  # cache the audio now

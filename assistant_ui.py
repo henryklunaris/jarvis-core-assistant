@@ -51,10 +51,11 @@ from brains import BRAINS, PLANS, connect, plan_status
 from character import SKINS, Character
 from conversation import LIVE, VOICES
 from halo import Halo
+import logbook
 import memory
 import personality
 from dictation import HISTORY, STT_MODELS, WHISPERS, read_vocab, save_vocab
-from paths import LOG_FILE, tidy
+from paths import tidy
 from secrets_store import KEY_NAMES, OPTIONAL, get_secret, missing_secrets, save_secret
 
 
@@ -77,8 +78,8 @@ HOW_TO = ("Click the character in the corner, or say “Hey Core, let’s talk�
           "“Hey Core, transcribe” starts dictating. “Stop transcribing” pastes it at your cursor.")
 KEEP_FOR = (("1 day", 1), ("7 days", 7), ("30 days", 30), ("Forever", 0))  # how long recordings stay on the Mac
 PRIVACY = (
-    ("Stays on your Mac", "Everything the mic hears. Whisper listens for \u201cHey Core\u201d on your Mac and ignores anything that isn't for Core, keeping a recording for as long as you choose below. Your dictations, memories and logs are in Library/Application Support/Core, and aren't encrypted."),
-    ("TypeSafe (Jev)  \u00b7  text", "Only the words after \u201cHey Core\u201d, like \u201copen Spotify\u201d, to work out what to do."),
+    ("Stays on your Mac", "Everything the mic hears. Whisper listens for \u201cHey Core\u201d on your Mac and ignores anything that isn't for Core, keeping a recording for as long as you choose below. The log of what you say to him is cleared on the same timer. Your dictations, memories and log are in Library/Application Support/Core, and aren't encrypted."),
+    ("TypeSafe (Jev)  \u00b7  text", "Only the words after \u201cHey Core\u201d, like \u201copen Spotify\u201d, to work out what to do. If Jev doesn't answer, Claude Haiku on OpenRouter gets them instead."),
     ("OpenRouter, Anthropic or OpenAI  \u00b7  text", "Questions go to Claude Haiku on OpenRouter, and so do live chats unless you pick a plan in Brain. Your last 5 commands go too when they're needed to follow you. What you write in Personality goes with them, and so do any memories that fit what you asked, and the names and text on screen when you ask Core to do something inside an app. Dictation audio only goes to OpenAI, directly or through OpenRouter, if you choose it in Settings or Fish can't answer."),
     ("Fish Audio  \u00b7  audio and text", "Everything your mic hears during a live chat. Dictation audio, only between \u201ctranscribe\u201d and \u201cstop transcribing\u201d, with your dictionary words so it spells them right. Otherwise only the text of its replies, to turn into its voice."),
 )
@@ -340,7 +341,7 @@ class AppDelegate(NSObject):
     @objc.python_method
     def _load_stats(self):
         words = dictations = words_today = dictations_today = 0
-        today = __import__("time").strftime("%Y-%m-%d")
+        today = time.strftime("%Y-%m-%d")
         if os.path.exists(HISTORY):
             with open(HISTORY, encoding="utf-8") as f:
                 for line in f:
@@ -354,22 +355,8 @@ class AppDelegate(NSObject):
                     if item.get("time", "").startswith(today):
                         words_today += n
                         dictations_today += 1
-        heard, actions, cost, opened = 0, {}, 0.0, {}
-        if os.path.exists(LOG_FILE):
-            with open(LOG_FILE, encoding="utf-8", errors="replace") as f:
-                for line in f:
-                    if line.startswith("> heard:"):
-                        heard += 1
-                    elif line.startswith("  action: "):
-                        parts = line.split()
-                        actions[parts[1]] = actions.get(parts[1], 0) + 1
-                        if parts[1] == "app_open" and len(parts) > 2:
-                            opened[parts[2]] = opened.get(parts[2], 0) + 1
-                    elif line.startswith("  jev ") and "$" in line:
-                        try:
-                            cost += float(line.rsplit("$", 1)[1])
-                        except ValueError:
-                            pass
+        t = logbook.totals()
+        heard, actions, cost, opened = t["heard"], t["actions"], t["cost"], t["opened"]
         saved = words / TYPING_WPM - words / SPEAKING_WPM
         saved_text = f"{int(saved // 60)} h {int(saved % 60)} min" if saved >= 60 else f"{saved:.0f} min" if saved >= 1 else f"{saved * 60:.0f} sec"
         names = {row[0]: row[1] for row in getattr(self, "apps", [])}
@@ -466,7 +453,7 @@ class AppDelegate(NSObject):
             text.setTextColor_(NSColor.secondaryLabelColor())
             page.addSubview_(text)
             y -= tall + 40
-        self.keep_menu = self._choice(page, 14, "Keep recordings for", "Phrases he ignored and failed dictations. Text is always kept.",
+        self.keep_menu = self._choice(page, 14, "Keep recordings and log for", "Your dictation history and memories are always kept.",
                                       [n for n, _ in KEEP_FOR], [d for _, d in KEEP_FOR].index(self.keep_days), "keepChanged:")
         return page
 
@@ -656,7 +643,8 @@ class AppDelegate(NSObject):
         self.tidyUp_(None)
 
     def tidyUp_(self, _timer):
-        threading.Thread(target=tidy, args=(self.keep_days,), daemon=True).start()
+        days = self.keep_days
+        threading.Thread(target=lambda: (tidy(days), logbook.trim(days)), daemon=True).start()
 
     def wordsChanged_(self, sender):
         self.character.set_words(sender.state() == 1)
