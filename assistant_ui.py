@@ -51,7 +51,7 @@ from character import SKINS, Character
 from conversation import LIVE, VOICES
 from halo import Halo
 import personality
-from dictation import HISTORY, STT_MODELS, read_vocab, save_vocab
+from dictation import HISTORY, STT_MODELS, WHISPERS, read_vocab, save_vocab
 from paths import LOG_FILE, tidy
 from secrets_store import KEY_NAMES, OPTIONAL, get_secret, missing_secrets, save_secret
 
@@ -69,7 +69,7 @@ ACTION_NAMES = {"app_open": "Open app", "app_quit": "Quit app", "app_hide": "Hid
                 "media_previous": "Previous track", "timer_set": "Timers", "timer_remind": "Reminders"}
 ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets")
 APPS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "apps.json")
-TTS_MODELS = (("S3 Pro (free)", "s3-pro-free"), ("S3 Pro (paid)", "s3-pro"), ("S2.1 Pro (free)", "s2.1-pro-free"))
+TTS_MODELS = (("S3 Pro, slow to start (free)", "s3-pro-free"), ("S3 Pro, quick (paid)", "s3-pro"), ("S2.1 Pro (free)", "s2.1-pro-free"))
 HOW_TO = ("Click the character in the corner, or say “Hey Core, let’s talk”, to have a conversation. Click again to stop.\n"
           "“Hey Core, open Spotify” runs a command. In Hold Option mode, hold right Option and just say it.\n"
           "“Hey Core, transcribe” starts dictating. “Stop transcribing” pastes it at your cursor.")
@@ -77,7 +77,7 @@ KEEP_FOR = (("1 day", 1), ("7 days", 7), ("30 days", 30), ("Forever", 0))  # how
 PRIVACY = (
     ("Stays on your Mac", "Everything the mic hears. Whisper listens for \u201cHey Core\u201d on your Mac and ignores anything that isn't for Core, keeping a recording for as long as you choose below. Your dictations and logs are in Library/Application Support/Core."),
     ("TypeSafe (Jev)  \u00b7  text", "Only the words after \u201cHey Core\u201d, like \u201copen Spotify\u201d, to work out what to do."),
-    ("OpenRouter, Anthropic or OpenAI  \u00b7  text", "Questions go to Claude Haiku on OpenRouter, and so do live chats unless you pick a plan in Brain. What you write in Personality goes with them, and so do the names and text on screen when you ask Core to do something inside an app. Dictation audio only goes to OpenAI, directly or through OpenRouter, if you choose it in Settings or Fish can't answer."),
+    ("OpenRouter, Anthropic or OpenAI  \u00b7  text", "Questions go to Claude Haiku on OpenRouter, and so do live chats unless you pick a plan in Brain. Your last 5 commands go too when they're needed to follow you. What you write in Personality goes with them, and so do the names and text on screen when you ask Core to do something inside an app. Dictation audio only goes to OpenAI, directly or through OpenRouter, if you choose it in Settings or Fish can't answer."),
     ("Fish Audio  \u00b7  audio and text", "Everything your mic hears during a live chat. Dictation audio, only between \u201ctranscribe\u201d and \u201cstop transcribing\u201d, with your dictionary words so it spells them right. Otherwise only the text of its replies, to turn into its voice."),
 )
 KEY_ROWS = (
@@ -150,6 +150,7 @@ class AppDelegate(NSObject):
         self.chat_voice = self._saved(defaults, "chat_voice", [v for _, v in VOICES])
         self.brain = self._saved(defaults, "brain", [b[0] for b in BRAINS])
         self.stt_model = self._saved(defaults, "stt_model", [m for _, m in STT_MODELS])
+        self.whisper = self._saved(defaults, "whisper", [m for _, m in WHISPERS])
         self.chime = defaults.objectForKey_("chime") is None or bool(defaults.boolForKey_("chime"))
         self.keep_days = defaults.integerForKey_("keep_days") if defaults.objectForKey_("keep_days") is not None else 7
         if self.keep_days not in [d for _, d in KEEP_FOR]:
@@ -472,19 +473,21 @@ class AppDelegate(NSObject):
         self.mic_menu = self._choice(page, y, "Microphone", "Plugged in a new one? Restart Core to see it here.", [], -1, "micChanged:")
         self.mic_message = label("", NSMakeRect(24, y - 20, PAGE_W - 48, 18), 11, NSColor.secondaryLabelColor(), 0.0)
         page.addSubview_(self.mic_message)
-        self.enter_box = self._switch(page, y - 66, "Press Enter after pasting", "Sends your dictation straight away, so you don't have to touch the keyboard.",
+        self.enter_box = self._switch(page, y - 62, "Press Enter after pasting", "Sends your dictation straight away, so you don't have to touch the keyboard.",
                                       self.auto_enter, "autoEnterChanged:")
-        self.stt_menu = self._choice(page, y - 116, "Transcribing", "What writes down your dictation. The other one is the backup.",
+        self.whisper_menu = self._choice(page, y - 106, "Hearing you", "Whisper, on your Mac. Small uses about 1 GB less memory.",
+                                         [n for n, _ in WHISPERS], [m for _, m in WHISPERS].index(self.whisper), "whisperChanged:")
+        self.stt_menu = self._choice(page, y - 150, "Transcribing", "What writes down your dictation. The other one is the backup.",
                                      [n for n, _ in STT_MODELS], [m for _, m in STT_MODELS].index(self.stt_model), "sttModelChanged:")
-        self.voice_menu = self._choice(page, y - 166, "Conversation voice", "Fish Live 3. Used from the next chat.",
+        self.voice_menu = self._choice(page, y - 194, "Conversation voice", "Fish Live 3. Used from the next chat.",
                                        [n for n, _ in VOICES], [v for _, v in VOICES].index(self.chat_voice), "chatVoiceChanged:")
-        self.tts_menu = self._choice(page, y - 216, "Quick reply model", "The Fish model that answers commands.",
+        self.tts_menu = self._choice(page, y - 238, "Quick reply model", "The Fish model that answers commands.",
                                      [n for n, _ in TTS_MODELS], [m for _, m in TTS_MODELS].index(self.tts_model), "ttsModelChanged:")
-        self.skin_menu = self._choice(page, y - 266, "Character", "Click to talk, drag to move, right click for more.",
+        self.skin_menu = self._choice(page, y - 282, "Character", "Click to talk, drag to move, right click for more.",
                                       [n for _, n in SKINS], [k for k, _ in SKINS].index(self.skin), "skinChanged:")
-        self.words_box = self._switch(page, y - 316, "Show words", "The text beside Core while you talk. Problems still show.",
+        self.words_box = self._switch(page, y - 326, "Show words", "The text beside Core while you talk. Problems still show.",
                                       self.character.words, "wordsChanged:")
-        self.chime_box = self._switch(page, y - 366, "Soft chime", "Plays when a conversation starts and ends.", self.chime, "chimeChanged:")
+        self.chime_box = self._switch(page, y - 370, "Soft chime", "Plays when a conversation starts and ends.", self.chime, "chimeChanged:")
         return page
 
     @objc.python_method
@@ -536,6 +539,11 @@ class AppDelegate(NSObject):
         self.stt_model = STT_MODELS[sender.indexOfSelectedItem()][1]
         NSUserDefaults.standardUserDefaults().setObject_forKey_(self.stt_model, "stt_model")
         self.controls.put(("stt_model", self.stt_model))
+
+    def whisperChanged_(self, sender):
+        self.whisper = WHISPERS[sender.indexOfSelectedItem()][1]
+        NSUserDefaults.standardUserDefaults().setObject_forKey_(self.whisper, "whisper")
+        self.controls.put(("whisper", self.whisper))
 
     def chimeChanged_(self, sender):
         self.chime = sender.state() == 1
@@ -594,7 +602,7 @@ class AppDelegate(NSObject):
     def _character_menu(self):
         dictating = self.last_state == "Dictating"
         other = next((k, n) for k, n in SKINS if k not in (self.skin, "off"))
-        return [("talk", "Stop talking" if LIVE["on"] else "Start talking"), ("dictate", "Stop transcribing" if dictating else "Start transcribing"),
+        return [("talk", "Stop" if LIVE["errand"] else "Stop talking" if LIVE["on"] else "Start talking"), ("dictate", "Stop transcribing" if dictating else "Start transcribing"),
                 None, ("restore", "Show full size") if self.character.mini else ("minimise", "Minimise"),
                 ("words", "Hide words" if self.character.words else "Show words"),
                 (other[0], f"Switch to {other[1].split(',')[0]}"), None, ("settings", "Settings\u2026")]
@@ -603,7 +611,7 @@ class AppDelegate(NSObject):
     def _character_chose(self, key):
         if key in ("talk", "dictate"):
             if self.worker_started:
-                if key == "talk" and self.last_state not in ("Starting", "Dictating", "Finishing"):
+                if key == "talk" and not LIVE["errand"] and self.last_state not in ("Starting", "Dictating", "Finishing"):
                     talking = LIVE["on"] if self.character.expect is None else self.character.expect
                     self.character.expect_talk(not talking)
                     self._play_chime(not talking)
@@ -983,7 +991,7 @@ class AppDelegate(NSObject):
         from siri import run_voice_assistant
         try:
             run_voice_assistant(self.notify, self.controls, self.mode, self.mic, self.auto_enter, self.chat_voice, self.tts_model,
-                                self.brain, self.stt_model, self.point)
+                                self.brain, self.stt_model, self.point, self.whisper)
         except Exception as exc:
             self.notify("Something went wrong", str(exc))
 

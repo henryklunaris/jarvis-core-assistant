@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np, requests, soundfile as sf
 from paths import FAILED_DIR, HISTORY
 
+WHISPERS = (("Large, best with names", "large-v3-turbo"), ("Small, less memory", "small.en"))  # about 2.1 GB and 0.9 GB while running
 STT_MODELS = (("Fish Transcribe 2", "fish"), ("GPT-4o mini Transcribe", "openai"))  # the first is the default, the other is the backup
 FISH_MODEL, MODEL = "transcribe-2-pro", "openai/gpt-4o-mini-transcribe"
 PROMPT = ("The following is a transcript of a person talking, you can remove and duplicated words and any fillers words. "

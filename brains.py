@@ -149,6 +149,7 @@ class PlanBrain:
         if not self.path:
             raise BrainError(f"{PLANS[self.kind]['app']} isn't installed")
         self.lock, self.lines, self.closed = threading.Lock(), queue.Queue(), False
+        self.on_draft = lambda name, raw: None  # called with a tool's name and its arguments so far, while they're still being written
         self.stopped = lambda: False  # whether the reply being written has been called off
         self.server = ToolServer(tools, use_tool)
         work = os.path.join(DATA, "empty")  # an empty folder, so there are no project files to pick up
@@ -257,6 +258,16 @@ class ClaudeBrain(PlanBrain):
     def understand(self, message):
         if message.get("type") == "stream_event":
             event = message["event"]
+            if event["type"] == "message_start":
+                self.drafting, self.tool_count = None, 0
+            elif event["type"] == "content_block_start":
+                tool = event["content_block"]["type"] == "tool_use"
+                self.tool_count = getattr(self, "tool_count", 0) + tool
+                # only the first one, since a later one has to wait for those before it
+                self.drafting = [event["content_block"]["name"].removeprefix("mcp__core__"), ""] if tool and self.tool_count == 1 else None
+            elif getattr(self, "drafting", None) and (event.get("delta") or {}).get("type") == "input_json_delta":
+                self.drafting[1] += event["delta"]["partial_json"]
+                self.on_draft(*self.drafting)
             if event["type"] == "content_block_start" and event["content_block"]["type"] == "text":
                 return " ", False  # keeps the words before and after a command apart
             delta = event.get("delta") or {}

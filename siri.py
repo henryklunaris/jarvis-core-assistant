@@ -6,9 +6,10 @@ from pynput import keyboard
 from paths import CLIPS_DIR
 from secrets_store import get_secret
 import personality
+from errand import STOP, Errand
 from hands import Hands
-from dictation import Dictation, START as DICTATE_START, SCRIBE, STT_MODELS, paste
-from conversation import Conversation, START as CHAT_START, VOICES as CHAT_VOICES
+from dictation import Dictation, START as DICTATE_START, SCRIBE, STT_MODELS, WHISPERS, paste
+from conversation import LEVELS as VOICE_LEVELS, Conversation, START as CHAT_START, VOICES as CHAT_VOICES
 
 load_dotenv()
 TS_KEY = get_secret("TYPESAFE_API_KEY")
@@ -20,7 +21,6 @@ PTT_KEY = keyboard.Key.alt_r
 SAMPLE_RATE = 16000
 TTS_MODEL = "s3-pro-free"  # the voice for quick command replies, Settings can change it
 GATE = 0.65
-WHISPER_MODEL = "small.en"
 COMMAND_PROMPT = "Open Spotify. Set a timer for five minutes. Play. Pause. Next track. Turn Spotify down. Turn the Mac volume down. Mute. Dark mode on. Lock the screen."
 # No prompt in wake mode: on noise Whisper echoes the prompt back, which looked like a real wake phrase
 WAKE_PROMPT = None
@@ -30,10 +30,11 @@ SAVE_CLIPS = CLIPS_DIR  # set to None to stop saving ignored phrases
 # What Whisper writes for "Core", measured with lots of voices and accents
 NAMES = "core|cores|cor|corr|corps|cora|corah|coro|kor|kore|cord|chord|kaur|gore"
 # It also writes these real words, so they only count at the very start and with a command straight after ("Hey Paul, open Spotify")
-SOUNDALIKES = "paul|poor|pour|thor|tour|cool|cooler|call|cole|coal|co|go|four|for|per|car|quarter|corner"
+SOUNDALIKES = "gord|gaw|paul|poor|pour|thor|tour|cool|cooler|call|cole|coal|co|go|four|for|per|car|quarter|corner"
 JOINED = r"(?:hey|hay|hei|pay|high|hi|a|k)(?:core|cor|kor|kore|corps)|h[ae]i?[ck]or[ea]?|heiko|hiko"  # run together into one word
 COMMAND = (r"(?:(?:can|could|would) you|please|start|stop|open|close|quit|launch|hide|show|switch|go to|play|pause|resume|skip|next|previous|"
            r"mute|unmute|turn|set|cancel|lower|raise|louder|quieter|maximi[sz]e|minimi[sz]e|lock|sleep|dark|light|remind|let'?s (?:talk|chat)|"
+           r"make|create|write|add|find|search|click|type|send|scroll|press|put on|"
            r"tran\w*|trench\w*|dictate|record)\b")
 WAKE = re.compile(rf"(?:\b(?:hey|hi|hay|okay|ok)\W+(?:{NAMES})\b|^\W*(?:{JOINED})\b|^\W*(?:core|cor|cora)\s*,"
                   rf"|^\W*(?:(?:hey|hi|hay|high|pay)\W+(?:{NAMES}|{SOUNDALIKES})|a\W+core)\W+(?={COMMAND}))\W*", re.I)
@@ -42,7 +43,9 @@ HEYISH = rf"(?:(?:hey|hi|hay|high|pay|a|at|so|okay|ok|take|hate)\W+)?(?:{NAMES}|
 DICTATE_CALL = re.compile(
     rf"^\W*(?:(?:{HEYISH})\W+(?:(?:can you|could you|please)\s+)?(?:start\s+)?{SCRIBE}"  # misheard "Hey Core, record"
     rf"|(?:please\s+)?(?:start|begin)\s+{SCRIBE}|(?!rec){SCRIBE}|take notes)\W*$", re.I)  # no name at all
-WAKE_WINDOW = 10.0
+WAKE_WINDOW = 15.0
+# "Hey Core" and nothing else, so what it was misheard as can be looser
+JUST_NAME = re.compile(rf"^\W*(?:(?:hey|hi|hay)\W+(?:{NAMES}|cool|cole|call|coal|gord|gaw)\W*)+$", re.I)
 DICTATE_CHIME = "/System/Library/Sounds/Pop.aiff"
 MIC_LEVELS = collections.deque(maxlen=40)  # mic loudness while dictating, the bubble draws it
 
@@ -105,6 +108,11 @@ QUESTIONS = {
                                   "cancel": "stop or cancel a timer", "none": None}},
     "system_action": {"type": "choice", "instructions": "What should happen to the computer?",
                       "criteria": {"lock": None, "sleep": None, "none": None}},
+    "reach": {"type": "choice", "instructions": "Which kind of control covers everything the request asks for?",
+              "criteria": {"simple": "only basic controls: open, quit, hide, minimise or switch to an app, open a website or a new tab, play, pause, resume, skip or "
+                                     "go back in music without naming what to play, volume, dark mode, timers, reminders, lock, sleep",
+                           "inside": "needs steps inside an app, a page or a folder: play a named song, artist, playlist or kind of music, search or find something, "
+                                     "write a note, type or send a message, open a certain folder, file or chat, click, scroll, press a key, close a tab"}},
 }
 
 
@@ -113,7 +121,7 @@ def split_questions():
     out = {}
     for slot, word in (("first", "FIRST"), ("second", "SECOND")):
         for k, q in QUESTIONS.items():
-            if k in ("category", "compound"):
+            if k in ("category", "compound", "reach"):
                 continue
             out[f"{slot}_{k}"] = {**q, "instructions": f"Considering ONLY the {word} action the user asks for: {q['instructions']}"}
     return out
@@ -183,6 +191,92 @@ def spotify_play(tries=12):
     raise RuntimeError("Spotify never started playing")
 
 
+def spotify_now():
+    """(track id, name, artist, seconds in, playing)"""
+    got = osa('tell application "Spotify" to return (id of current track) & linefeed & (name of current track) & linefeed & (artist of current track) '
+              '& linefeed & (player position as string) & linefeed & (player state as string)').split("\n")
+    return got[0], got[1], got[2], float(got[3].replace(",", ".")), got[4] == "playing"
+
+
+def spotify_find(wanted):
+    """Plays the top result with Spotify's own quick search. Its window can't be read, so what's playing afterwards is the proof."""
+    import Quartz
+    from AppKit import NSWorkspace
+
+    def running():
+        return next((a for a in NSWorkspace.sharedWorkspace().runningApplications() if a.bundleIdentifier() == "com.spotify.client"), None)
+
+    def key(code, flags=0, text=""):
+        for down in (True, False):
+            event = Quartz.CGEventCreateKeyboardEvent(None, code, down)
+            Quartz.CGEventSetFlags(event, flags)
+            if text:
+                Quartz.CGEventKeyboardSetUnicodeString(event, len(text.encode("utf-16-le")) // 2, text)
+            Quartz.CGEventPostToPid(app.processIdentifier(), event)  # only ever goes to Spotify, whatever is in front
+            time.sleep(0.02)
+
+    app = running()
+    if not app:
+        sh("open", "-g", "-a", "Spotify")
+        deadline = time.time() + 10
+        while not app and time.time() < deadline:
+            time.sleep(0.3)
+            app = running()
+        if not app:
+            raise RuntimeError("Spotify didn't open")
+        time.sleep(4)  # it takes a moment before it listens to the keyboard
+    for attempt in range(3):
+        try:
+            before = spotify_now()
+        except (RuntimeError, IndexError, ValueError, subprocess.CalledProcessError):
+            before = ("", "", "", 0, False)  # nothing loaded yet
+        if attempt == 2:  # a hidden or closed window doesn't hear the keys, so bring it up
+            open_app("Spotify")
+            time.sleep(1)
+        key(53)
+        time.sleep(0.2)
+        key(40, Quartz.kCGEventFlagMaskCommand)
+        time.sleep(0.7)
+        for letter in wanted[:100]:
+            key(0, text=letter)
+        time.sleep(2)  # results come from the internet
+        if attempt:
+            key(125)  # the first result can be a suggestion that doesn't play
+            time.sleep(0.12)
+        key(36, Quartz.kCGEventFlagMaskShift)
+        deadline = time.time() + 4
+        while time.time() < deadline:
+            time.sleep(0.3)
+            try:
+                now = spotify_now()
+            except (RuntimeError, IndexError, ValueError, subprocess.CalledProcessError):
+                continue
+            if now[4] and (now[0] != before[0] or now[3] < min(before[3], 6)):
+                return re.sub(r"\s+(?:-|\().*", "", now[1]) or now[1], now[2]
+        key(53)
+    raise RuntimeError(f"Spotify didn't start playing {wanted}")
+
+
+def song_wanted(text, ans):
+    """'can you play something by Queen on Spotify' -> 'Queen'. None if it isn't one clear thing to play on Spotify."""
+    if ans["reach"][0] != "inside" or ans["media_action"][0] != "play" or min(ans["reach"][1], ans["media_action"][1]) < GATE or ans["compound"][0]:
+        return None
+    polite = r"(?:(?:hey|ok|okay|so|uh|um|well|yeah|and|then|now|please|can|could|would|will|you|just|i|i'd|want|like|to|go|ahead|let's|we)\W+)*"
+    m = re.match(rf"\W*{polite}(?:play|put on|stick on|listen to)\s+(?:me\s+)?(.+)$", text.strip(" .,!?"), re.I)
+    if not m or re.search(r"\b(?:youtube|video|film|movie|netflix|brave|chrome|safari|browser)\b", m[1], re.I):
+        return None
+    wanted, last = m[1], None
+    while wanted != last:
+        last = wanted
+        wanted = re.sub(r"\W+(?:(?:on|in|from|using|with|through)\s+(?:my\s+)?spotify|please|for me|right now|now)$", "", wanted, flags=re.I)
+        wanted = re.sub(r"^(?:(?:something|anything|some|a|any)\s+(?:(?:songs?|music|tracks?)\s+)?(?:by|from)|(?:songs?|music) by|the (?:song|artist|band|album|playlist)|"
+                        r"some|something|my)\s+", "", wanted, flags=re.I)
+    wanted = wanted.strip(" .,!?")
+    if re.match(r"(?:the\s+)?(?:it|them|this|that|these|first|second|next|last)(?:\s+(?:one|song|track|playlist|album|result|again))?$", wanted, re.I):
+        return None  # that's something on screen, not a name
+    return wanted or None
+
+
 def app_process(key):
     """System Events handle for a running app, found by bundle id since process names differ (VS Code runs as "Code")."""
     bid = osa(f'id of application "{APPS[key]}"')
@@ -202,7 +296,7 @@ def find_url(text):
         return "https://" + m[1].lower().rstrip(".,!?")
     r = requests.post("https://openrouter.ai/api/v1/chat/completions", headers={"Authorization": f"Bearer {OR_KEY}"},
                       json={"model": LLM_MODEL, "max_tokens": 40,
-                            "messages": [{"role": "system", "content": "Reply with only the full https URL of the website the user wants to open, or NONE."},
+                            "messages": [{"role": "system", "content": "Reply with only the full https URL the user wants to open, or NONE. If they want to search or find something, give that site's search results URL, or Google's if no site is named."},
                                          {"role": "user", "content": text}]}, timeout=15)
     r.raise_for_status()
     url = r.json()["choices"][0]["message"]["content"].strip()
@@ -222,7 +316,7 @@ def run_browser(action, key, text):
     if not url:
         return "browser_no_site", {}
     sh("open", "-a", APPS[key], url) if key else sh("open", url)
-    return "browser_open_site", {"site": re.sub(r"^https?://(www\.)?", "", url).split("/")[0]}
+    return "browser_open_site", {"site": re.sub(r"^https?://(www\.)?", "", url).split("/")[0], "url": url}
 
 
 ACTIONS = {
@@ -286,6 +380,9 @@ REPLIES = {
              "[sighing] I can't answer that one yet."],
     "chit_chat": ["[chuckling] Hi. Give me something to do.", "[cheerful] Hey. I'm listening."],
     "compound_done": ["[chuckling] Done, both of them.", "[cheerful] All done.", "Both sorted."],
+    "media_named": ["Here's {track}, by {artist}.", "{track}, by {artist}. Enjoy."],
+    "media_lost": ["Sorry, Spotify wouldn't play that for me."],
+    "on_it": ["On it.", "Right away.", "Of course."],
     "wake": ["Yes?", "[cheerful] Mm-hm?", "I'm listening."],
     "clarify": ["[clear throat] Sorry, say that again?", "Hm, one more time?"],
     "give_up": ["[sighing] I'm not sure what you mean. Try saying it differently?"],
@@ -471,13 +568,67 @@ def timer_done_line(t):
 LLM_MODEL = "anthropic/claude-haiku-4.5"
 
 
+recent = collections.deque(maxlen=5)  # (when, what they asked, what he said back)
+RECENT_SECS = 600
+
+
+def earlier():
+    """The last few commands, for working out what "it" or "that" means."""
+    got = [(asked, said) for when, asked, said in recent if time.time() - when < RECENT_SECS]
+    return "\n".join(f"They said: {asked}\nCore replied: {re.sub(r'\[.*?\]\s*', '', said)}" for asked, said in got)
+
+
+def remember(asked, said):
+    recent.append((time.time(), asked, said or "(stopped)"))
+
+
+DANGLING = re.compile(r"\b(?:it|that|this|them|those|these|there|another|again|same|one)\b", re.I)
+
+
+def needs_earlier(text, ans, kind, payload):
+    """True when it can't be done without knowing what came before, like "close it"."""
+    if kind == "clarify":
+        return True
+    if kind != "actions" or not DANGLING.search(text):
+        return False
+    return payload[0][1].startswith(("timer_", "app_", "system_")) and ans["app"][0] == "none"
+
+
+def last_place():
+    """Where they were last playing or watching things, if they said."""
+    for when, asked, _ in reversed(recent):
+        m = re.search(r"\b(spotify|youtube|netflix)\b", asked, re.I)
+        if m and time.time() - when < RECENT_SECS:
+            return m[1].lower()
+    return None
+
+
+def spell_out(text):
+    """'close it' -> 'close Slack', using the last few commands. None if they don't help."""
+    before = earlier()
+    if not before or not OR_KEY:
+        return None
+    r = requests.post("https://openrouter.ai/api/v1/chat/completions", headers={"Authorization": f"Bearer {OR_KEY}"}, timeout=8,
+                      json={"model": LLM_MODEL, "max_tokens": 60, "messages": [
+                          {"role": "system", "content": "Someone is giving a computer spoken commands. If their new words only make sense because of an earlier "
+                           "command, reply with the new command written out in full, short and plain, like 'close Slack'. Only fill in what words like it, that, "
+                           "there, again or another stand for, never add anything else. If it already makes sense by itself, is garbled, or has nothing to do "
+                           "with the earlier ones, reply NONE."},
+                          {"role": "user", "content": f"Earlier:\n{before}\n\nNew words: {text}"}]})
+    r.raise_for_status()
+    full = r.json()["choices"][0]["message"]["content"].strip().strip("'\"")
+    return None if re.match(r"none\b", full, re.I) or len(full) > 200 or full.lower().strip(".") == text.lower().strip(".") else full
+
+
 def ask_llm(text):
+    before = earlier()
+    asked = f"(Their last few commands, in case this follows on from them:\n{before})\n\n{text}" if before else text
     t = time.time()
     r = requests.post("https://openrouter.ai/api/v1/chat/completions",
                       headers={"Authorization": f"Bearer {OR_KEY}"},
                       json={"model": LLM_MODEL, "max_tokens": 80, "usage": {"include": True},
                             "messages": [{"role": "system", "content": personality.prompt(personality.ANSWER_RULES)},
-                                         {"role": "user", "content": text}]}, timeout=30)
+                                         {"role": "user", "content": asked}]}, timeout=30)
     r.raise_for_status()
     j = r.json()
     return j["choices"][0]["message"]["content"].strip(), int((time.time() - t) * 1000), j.get("usage", {}).get("cost")
@@ -533,6 +684,14 @@ def decide(ans):
     return ("llm", None) if cat == "information_request" else ("clarify", None)
 
 
+def needs_hands(ans):
+    """True when it takes clicking or typing inside an app. A plain web search doesn't, its results page opens directly."""
+    if ans["reach"][0] != "inside" or ans["category"][0] != "mac_command" or min(ans["reach"][1], ans["category"][1]) < GATE:
+        return False
+    a = pick_action(ans)
+    return ans["compound"][0] or not a or not a[1].startswith(("browser_", "timer_"))
+
+
 def pick_action(ans):
     """Trust Jev's target if it's reasonably sure, else take the single most confident action anywhere."""
     target, tconf = ans["target"]
@@ -563,24 +722,105 @@ def split_actions(text, ans):
 CACHE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cache", "tts")
 
 
+TTS_RATE = 44100
+fish_line = requests.Session()  # stays connected, so each reply starts a bit sooner
+
+
+def tts_path(text):
+    """Where this line is saved. The free and paid versions are the same voice, so either one's copy will do."""
+    os.makedirs(CACHE_DIR, exist_ok=True)
+    twin = TTS_MODEL.removesuffix("-free") if TTS_MODEL.endswith("-free") else TTS_MODEL + "-free"
+    paths = [os.path.join(CACHE_DIR, hashlib.sha1(f"{m}|{VOICE_ID}|{text}".encode()).hexdigest() + ".wav") for m in (TTS_MODEL, twin)]
+    return next((p for p in paths if os.path.exists(p)), paths[0])
+
+
+def ask_voice(text):
+    """The audio as it's being made: 16 bit, one channel."""
+    r = fish_line.post("https://api.fish.audio/v1/tts", headers={"Authorization": f"Bearer {FISH_KEY}", "model": TTS_MODEL}, stream=True, timeout=60,
+                       json={"text": text, "reference_id": VOICE_ID, "format": "pcm", "sample_rate": TTS_RATE, "latency": "low"})
+    r.raise_for_status()
+    return r
+
+
+def save_voice(path, audio):
+    part = f"{path}.{threading.get_ident()}.part"
+    sf.write(part, np.frombuffer(audio[:len(audio) // 2 * 2], dtype="<i2"), TTS_RATE, format="WAV", subtype="PCM_16")
+    os.replace(part, path)  # so a half finished one is never played later
+
+
 def fetch_tts(text):
     """Return a wav path for this line, generating it once and caching on disk. Returns (path, ms, cached)."""
-    os.makedirs(CACHE_DIR, exist_ok=True)
-    path = os.path.join(CACHE_DIR, hashlib.sha1(f"{TTS_MODEL}|{VOICE_ID}|{text}".encode()).hexdigest() + ".wav")
+    path = tts_path(text)
     if os.path.exists(path):
         return path, 0, True
     t = time.time()
-    r = requests.post("https://api.fish.audio/v1/tts", headers={"Authorization": f"Bearer {FISH_KEY}", "model": TTS_MODEL},
-                      json={"text": text, "reference_id": VOICE_ID, "format": "wav"}, timeout=60)
-    r.raise_for_status()
-    open(path, "wb").write(r.content)
+    with ask_voice(text) as r:
+        save_voice(path, r.content)
     return path, int((time.time() - t) * 1000), False
 
 
+def speaker_now():
+    """The sound output picked on the Mac right now, as a sounddevice number. None if it was plugged in after Core started."""
+    import ctypes
+    audio = ctypes.CDLL("/System/Library/Frameworks/CoreAudio.framework/CoreAudio")
+    core = ctypes.CDLL("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation")
+    core.CFStringGetCString.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_long, ctypes.c_uint32]
+    core.CFRelease.argtypes = [ctypes.c_void_p]
+
+    def ask(thing, what, answer):
+        where = (ctypes.c_uint32 * 3)(int.from_bytes(what, "big"), int.from_bytes(b"glob", "big"), 0)
+        size = ctypes.c_uint32(ctypes.sizeof(answer))
+        if audio.AudioObjectGetPropertyData(ctypes.c_uint32(thing), where, 0, None, ctypes.byref(size), ctypes.byref(answer)):
+            raise RuntimeError("no sound output")
+        return answer
+    device = ask(1, b"dOut", ctypes.c_uint32())
+    title, name = ask(device.value, b"lnam", ctypes.c_void_p()), ctypes.create_string_buffer(256)
+    core.CFStringGetCString(title, name, 256, 0x08000100)
+    core.CFRelease(title)
+    return next((n for n, d in enumerate(sd.query_devices()) if d["max_output_channels"] and d["name"] == name.value.decode()), None)
+
+
 def speak(text):
-    path, ms, cached = fetch_tts(text)
+    """Says it. Returns the ms until the first sound, 0 when it was saved from before."""
+    path = tts_path(text)
+    if not os.path.exists(path):
+        try:
+            speaker = speaker_now()
+        except Exception:
+            speaker = None
+        if speaker is not None:
+            return speak_live(text, path, speaker)
+    path, ms, _ = fetch_tts(text)
     subprocess.run(["afplay", path])
     return ms
+
+
+def speak_live(text, path, speaker):
+    """Starts talking as soon as the first bit arrives, and keeps a copy for next time."""
+    t, heard, audio, played = time.time(), 0, bytearray(), 0
+    head_start = int(TTS_RATE * 0.25) * 2  # a quarter of a second in hand, so a slow moment isn't heard
+    try:
+        with ask_voice(text) as r, sd.OutputStream(samplerate=TTS_RATE, channels=1, dtype="int16", device=speaker) as out:
+            def play():
+                nonlocal played
+                while len(audio) - played >= 2:
+                    chunk = np.frombuffer(bytes(audio[played:played + 4096])[:(len(audio) - played) // 2 * 2], dtype="<i2")
+                    VOICE_LEVELS["out"] = min(1.0, (float(np.sqrt(np.mean((chunk / 32768) ** 2))) / 0.12) ** 0.5)
+                    out.write(chunk.reshape(-1, 1))
+                    played += len(chunk) * 2
+            for piece in r.iter_content(4096):
+                audio += piece
+                if heard or len(audio) >= head_start:
+                    heard = heard or int((time.time() - t) * 1000)
+                    play()
+            play()
+            heard = heard or int((time.time() - t) * 1000)
+            out.write(np.zeros((int(TTS_RATE * 0.1), 1), dtype="int16"))  # so the last word isn't clipped
+    finally:
+        VOICE_LEVELS["out"] = 0.0
+    if audio:
+        save_voice(path, bytes(audio))
+    return heard
 
 
 def all_scripted_lines():
@@ -632,6 +872,9 @@ def perform(payload, text):
                 reply = run_timer(action, text)
             elif action.startswith("browser_"):
                 reply = run_browser(action, arg, text)
+            elif action == "media_named":
+                track, artist = spotify_find(arg)
+                reply = "media_named", {"track": track, "artist": artist}
             else:
                 ACTIONS[action](arg)
             print(f"  action: {action} {arg or ''}")
@@ -648,7 +891,11 @@ def run_command(text):
         return "Dictation can't run during a chat. They need to end the chat first, then ask for it."
     ans, jev_ms, cost = jev(text)
     print(f"  jev {jev_ms}ms  ${cost:.6f}")
-    kind, payload = decide(ans)
+    song = song_wanted(text, ans)
+    if not song and needs_hands(ans):
+        return ("Nothing happened: that takes steps inside an app. Open or switch to the app with mac_command first if it isn't in front, "
+                "then use look_at_app and the other app tools for the rest.")
+    kind, payload = ("actions", [(1, "media_named", song, "media_named", {})]) if song else decide(ans)
     if kind == "split":
         payload = split_actions(text, ans)
         kind = "actions" if payload else "clarify"
@@ -659,10 +906,11 @@ def run_command(text):
     if not done:
         return f"It failed: {names}"
     said = re.sub(r"\[.*?\]\s*", "", say_line(reply[0], **reply[1])) if reply else ""
-    return f"{done} of {len(payload)} done: {names}. {said}".strip()
+    return f"{done} of {len(payload)} done: {names}. {said} {reply[1].get('url', '') if reply else ''}".strip()
 
 
-def handle(text, stt_ms=None, notify=None, quiet=False):
+def handle(text, stt_ms=None, notify=None, quiet=False, errand=None, spelled=False):
+    """errand(text) does the ones that need clicking inside an app. Returns True if he asked them to say it again."""
     global misses
     print(f"\n> heard: {text!r}" + (f"  (stt {stt_ms}ms)" if stt_ms is not None else ""))
     fixed = fix_names(text)
@@ -678,10 +926,29 @@ def handle(text, stt_ms=None, notify=None, quiet=False):
         flag = "" if c >= GATE else "  <- below gate"
         print(f"  {k:15} {str(v):22} {c:.2f}{flag}")
     print(f"  jev {jev_ms}ms  ${cost:.6f}")
-    kind, payload = decide(ans)
+    song = song_wanted(text, ans)
+    elsewhere = song and "spotify" not in text.lower() and last_place() in ("youtube", "netflix")  # "open YouTube", then "play me X"
+    if elsewhere:
+        text = f"{text} on {'YouTube' if last_place() == 'youtube' else 'Netflix'}"
+    if errand and (elsewhere or not song and needs_hands(ans)):
+        misses = 0
+        errand(text)
+        return
+    kind, payload = ("actions", [(1, "media_named", song, "media_named", {})]) if song else decide(ans)
     if kind == "split":
         payload = split_actions(text, ans)
         kind = "actions" if payload else "clarify"
+    if not spelled and needs_earlier(text, ans, kind, payload) and (not quiet or len(text.split()) <= 7):
+        try:
+            full = spell_out(text)
+        except (requests.RequestException, KeyError, ValueError) as exc:
+            print(f"  couldn't look back: {exc}")
+            full = None
+        if full:
+            print(f"  looking back: {full!r}")
+            return handle(full, None, notify, quiet, errand, spelled=True)
+    if kind == "actions" and payload[0][1] == "timer_cancel" and not re.search(r"\b(?:timers?|alarms?|reminders?|countdown|minutes?|hours?)\b", text, re.I):
+        kind = "clarify"  # "close it" can sound like cancelling a timer
     if kind == "clarify" and quiet:
         print("  (unclear follow up, staying quiet)")
         emit(notify, "Ready", "Didn't catch that")
@@ -708,16 +975,20 @@ def handle(text, stt_ms=None, notify=None, quiet=False):
             emit(notify, "Doing it", text)
             done, timer_reply = perform(payload, text)
             if speak_first:
+                remember(text, line)
                 emit(notify, "Ready", line)
                 return
             if not done:
-                line = say_line("unsupported")
+                line = say_line("media_lost" if song else "unsupported")
             elif timer_reply and len(payload) == 1:
                 line = say_line(timer_reply[0], **timer_reply[1])
             else:
                 line = default_line()
+    if kind != "clarify":
+        remember(text, line)
     say(line, notify)
     emit(notify, "Ready", line)
+    return kind == "clarify"
 
 
 def say(line, notify):
@@ -819,18 +1090,42 @@ class Recorder:
         return audio
 
 
+def load_whisper(name):
+    """On the graphics chip if it can, which is several times quicker, otherwise on the processor."""
+    from faster_whisper import WhisperModel, download_model
+    try:
+        path = download_model(name, local_files_only=True)
+    except Exception:
+        print(f"downloading whisper {name}...")
+        path = download_model(name)
+    try:
+        model = WhisperModel(path, device="mps", compute_type="float16")
+        list(model.transcribe(np.zeros(SAMPLE_RATE, dtype="float32"), language="en", beam_size=1)[0])  # the first go is slow, so get it over with
+        where = "graphics chip"
+    except Exception as exc:
+        print(f"  whisper can't use the graphics chip: {exc}")
+        model, where = WhisperModel(path, device="cpu", compute_type="int8"), "processor"
+    print(f"whisper {name} on the {where}")
+    return model
+
+
 def ready_text(wake):
     return "Say \u201cHey Core\u201d and your command" if wake else "Ready when you are"
 
 
 def run_voice_assistant(notify=None, controls=None, mode="ptt", mic="", auto_enter=False, chat_voice=CHAT_VOICES[0][1], tts_model=TTS_MODEL,
-                        brain="openrouter", stt_model=STT_MODELS[0][1], point=None):
+                        brain="openrouter", stt_model=STT_MODELS[0][1], point=None, whisper=WHISPERS[0][1]):
     global TTS_MODEL
     TTS_MODEL = tts_model
-    from faster_whisper import WhisperModel
     print("loading whisper...")
     emit(notify, "Starting", "Loading Whisper\u2026")
-    model = WhisperModel(WHISPER_MODEL, device="cpu", compute_type="int8")
+    try:
+        ears = [load_whisper(whisper)]
+    except Exception as exc:  # most likely offline before the big one was ever downloaded
+        print(f"  whisper {whisper} won't load: {exc}")
+        whisper = WHISPERS[1][1]
+        ears = [load_whisper(whisper)]
+    wanted_ears, hearing, swapping = [whisper], threading.Lock(), threading.Lock()
     rec = Recorder(mic)
     busy = threading.Lock()
     armed_until = [0.0]
@@ -875,6 +1170,36 @@ def run_voice_assistant(notify=None, controls=None, mode="ptt", mic="", auto_ent
 
     chat = Conversation(lambda state, detail="": emit(notify, state, detail), chat_settings, chat_command, chat_ended, wants_dictation, Hands(point))
 
+    errand = Errand(lambda state, detail="": emit(notify, state, detail), chat_settings, run_command, Hands(point))
+
+    def run_errand(text):
+        """Works inside an app for them. The mic stays open meanwhile, only to hear "stop"."""
+        answering = errand.waiting()
+        errand.begin(text, "" if answering else earlier())
+        if not answering:
+            say(say_line("on_it"), notify)
+        emit(notify, "Doing it", text)
+        rec.paused = False
+        try:
+            line = errand.wait()
+        finally:
+            rec.paused = True
+        remember(text, line)
+        if not line:
+            print("  errand stopped")
+            emit(notify, "Ready", "Stopped")
+            return
+        say(line, notify)
+        if errand.asked:
+            errand.finished = time.time()  # the clock starts once he's finished asking
+            armed_until[0] = time.time() + WAKE_WINDOW if rec.wake else 0
+            emit(notify, "Listening" if rec.wake else "Ready", line)
+        else:
+            emit(notify, "Ready", line)
+
+    def can_reach():
+        return OR_KEY or chat_options["brain"] != "openrouter"
+
     def start_chat(resume=False):
         if chat.active or rec.dictating or rec.on:
             return
@@ -889,9 +1214,27 @@ def run_voice_assistant(notify=None, controls=None, mode="ptt", mic="", auto_ent
 
     def transcribe(audio, prompt, drop_noise=False):
         t = time.time()
-        segs, _ = model.transcribe(audio, language="en", beam_size=1, vad_filter=True, initial_prompt=prompt)
-        segs = [s for s in segs if not drop_noise or s.no_speech_prob <= NO_SPEECH_MAX]
+        with hearing:  # one at a time on the graphics chip
+            segs, _ = ears[0].transcribe(audio, language="en", beam_size=1, vad_filter=True, initial_prompt=prompt)
+            segs = [s for s in segs if not drop_noise or s.no_speech_prob <= NO_SPEECH_MAX]
         return " ".join(s.text.strip() for s in segs).strip(), int((time.time() - t) * 1000)
+
+    def swap_whisper(name):
+        """Loads the other one while the current one keeps listening."""
+        with swapping:
+            if name != wanted_ears[0]:
+                return  # they've already picked again
+            try:
+                new = load_whisper(name)
+            except Exception as exc:
+                print(f"  whisper {name} won't load: {exc}")
+                if not busy.locked() and not chat.active and not rec.dictating:
+                    emit(notify, "Something went wrong", "Couldn't get that Whisper, so I'm keeping the one I had")
+                    time.sleep(4)
+                    emit(notify, "Ready", ready_text(rec.wake))
+                return
+            with hearing:
+                ears[0] = new
 
     def save_clip(audio):
         if not SAVE_CLIPS:
@@ -909,8 +1252,14 @@ def run_voice_assistant(notify=None, controls=None, mode="ptt", mic="", auto_ent
                     start_dictation()
                 elif CHAT_START.match(text.strip()):
                     start_chat()
+                elif errand.waiting() and text.strip():
+                    print(f"\n> answered: {text!r}")
+                    run_errand(text)
                 else:
-                    handle(text, stt_ms, notify, quiet)
+                    again = handle(text, stt_ms, notify, quiet, run_errand if can_reach() else None)
+                    if again and rec.wake:  # he asked them to repeat it, so they don't need his name again
+                        armed_until[0] = time.time() + WAKE_WINDOW
+                        emit(notify, "Listening", "Go ahead\u2026")
             except Exception as exc:
                 print(f"\n  turn failed: {exc}")
                 emit(notify, "Something went wrong", str(exc))
@@ -985,32 +1334,42 @@ def run_voice_assistant(notify=None, controls=None, mode="ptt", mic="", auto_ent
                 if dictation.timed_out() or stop_asked[0] and rec.dictating:
                     stop_asked[0] = False
                     finish_dictation()
-                if armed_until[0] and time.time() > armed_until[0]:
+                if armed_until[0] and time.time() > armed_until[0] and not rec.speech:  # never while they're mid sentence
                     armed_until[0] = 0
                     emit(notify, "Ready", ready_text(rec.wake))
                 continue
             try:  # one bad phrase must never kill the wake thread
                 if rec.dictating:
                     dictate_turn(audio, ended)
+                elif errand.active:
+                    text, _ = transcribe(audio, WAKE_PROMPT, drop_noise=True)
+                    if STOP.match(text):
+                        print(f"\n  (stop: {text!r})")
+                        errand.stop()
                 elif rec.wake and not busy.locked() and not chat.active:
-                    wake_turn(audio)
+                    wake_turn(audio, ended)
             except Exception as exc:
                 print(f"\n  wake turn failed: {exc}")
 
-    def wake_turn(audio):
+    def in_background(text, ms, quiet):
+        threading.Thread(target=run_turn, args=(text, ms, quiet), daemon=True).start()  # so this thread can still hear "stop"
+
+    def wake_turn(audio, ended):
         text, ms = transcribe(audio, WAKE_PROMPT, drop_noise=True)
+        began = ended - len(audio) / SAMPLE_RATE  # they only have to start in time, not finish
         if DICTATE_CALL.match(text):
             print(f"\n  (dictate: {text!r})")
             armed_until[0] = 0
             run_turn("start transcribing", ms)
             return
-        m = WAKE.search(text)
+        m = WAKE.search(text) or JUST_NAME.match(text)
         if m:
             print(f"\n  (wake: {text!r})")
             rest = text[m.end():].strip(" .,!?")
+            rest = "" if JUST_NAME.match(rest) or JUST_NAME.match(text) else rest
             if rest:
                 armed_until[0] = 0
-                run_turn(rest, ms, quiet=bool(text[:m.start()].strip(" .,!?")))  # mid-sentence "hey Jeff" might just be chat
+                in_background(rest, ms, bool(text[:m.start()].strip(" .,!?")))  # mid-sentence "hey Jeff" might just be chat
             else:
                 with busy:
                     rec.paused = True
@@ -1021,9 +1380,11 @@ def run_voice_assistant(notify=None, controls=None, mode="ptt", mic="", auto_ent
                         rec.paused = False
                 armed_until[0] = time.time() + WAKE_WINDOW
                 emit(notify, "Listening", "Go ahead\u2026")
-        elif armed_until[0] and time.time() < armed_until[0]:
+        elif armed_until[0] and began < armed_until[0]:
+            if not text:
+                return  # just a noise, so keep waiting for the words
             armed_until[0] = 0
-            run_turn(text, ms, quiet=True)
+            in_background(text, ms, True)
         elif text:
             print(f"\n  (not for me: {text!r})")
             save_clip(audio)
@@ -1039,6 +1400,9 @@ def run_voice_assistant(notify=None, controls=None, mode="ptt", mic="", auto_ent
             emit(notify, "Ready", ready_text(rec.wake))
 
     def start_recording():
+        if errand.active and not rec.wake:  # there's no listening for "stop" in this mode
+            errand.stop()
+            return
         if not rec.wake and not rec.on and not rec.dictating and not chat.active and not busy.locked():
             rec.start()
             print("\n[listening]", end="", flush=True)
@@ -1060,6 +1424,8 @@ def run_voice_assistant(notify=None, controls=None, mode="ptt", mic="", auto_ent
             subprocess.run(["afplay", "/System/Library/Sounds/Glass.aiff"])
             chat.announce(timer_done_line(t))
             return
+        if errand.active:  # chime now, and say it once he's done
+            subprocess.run(["afplay", "/System/Library/Sounds/Glass.aiff"])
         with busy:
             rec.paused = True
             try:
@@ -1093,6 +1459,9 @@ def run_voice_assistant(notify=None, controls=None, mode="ptt", mic="", auto_ent
                 TTS_MODEL = command[1]
             elif isinstance(command, tuple) and command[0] == "brain":
                 chat_options["brain"] = command[1]
+            elif isinstance(command, tuple) and command[0] == "whisper":
+                wanted_ears[0] = command[1]
+                threading.Thread(target=swap_whisper, args=(command[1],), daemon=True).start()
             elif isinstance(command, tuple) and command[0] == "stt_model":
                 dictation.model = command[1]
             elif command == "dictate":  # from the character's menu
@@ -1103,7 +1472,9 @@ def run_voice_assistant(notify=None, controls=None, mode="ptt", mic="", auto_ent
                 elif not busy.locked() and not rec.on:
                     threading.Thread(target=dictate_now, daemon=True).start()
             elif command == "talk":
-                if chat.active and chat.ending:
+                if errand.active:
+                    errand.stop()
+                elif chat.active and chat.ending:
                     talk_again[0] = not talk_again[0]
                 elif chat.active:
                     chat.stop()

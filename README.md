@@ -41,7 +41,7 @@ Recordings of ignored phrases and failed dictations are deleted after 7 days. Ch
 
 To fix words it gets wrong, open the **Dictionary** tab in the window: add a word and the ways it gets misheard, and it's used straight away. It saves to `vocabulary.json`, which is gitignored so your words stay private (`vocabulary.example.json` is the starter list).
 
-**Inside apps:** in a live chat, Core can also click, type, scroll and press a few keys in the app in front. Ask for things like "make a new folder called Holidays" or "search for lo-fi in Spotify". A glowing ring shows what he's about to click. He asks before anything that looks like sending, buying, posting or deleting, he can't use password boxes, and Terminal, System Settings and password managers are off limits. Say "stop" or click him to cancel. It works from the names apps give their buttons, so an app that doesn't label things well will be harder for him.
+**Inside apps:** with "Hey Core" or in a live chat, Core can also click, type, scroll and press a few keys in the app in front. Ask for things like "make a new folder called Holidays" or "search for lo-fi in Spotify". A glowing ring shows what he's about to click. He asks before anything that looks like sending, buying, posting or deleting, he can't use password boxes, and Terminal, System Settings and password managers are off limits. Say "stop" or click him to cancel. It works from the names apps give their buttons, so an app that doesn't label things well will be harder for him.
 
 **Privacy note:** dictation and conversations are optional, and they're the two features that send your voice off your Mac. During a conversation, everything your mic hears goes to Fish Audio, and the text goes to Claude Haiku through OpenRouter. It's also written to `~/Library/Application Support/Core/core.log`. For dictation, the audio between "transcribe" and "stop transcribing" is uploaded to Fish Audio along with your dictionary words. It only goes to OpenAI, directly or through OpenRouter, if you pick that model or Fish can't answer. What you write in Personality is sent with your chats and questions. When you ask for something inside an app, the names and text showing in that window go to the brain you picked too. If you don't want your audio leaving your Mac, just don't use either one. Everything else Jev hears is transcribed locally by Whisper, and only the text of your commands after "Hey Core" is sent to TypeSafe.
 
@@ -91,7 +91,7 @@ The py2app line builds the app bundle in alias mode, so it runs the code straigh
 First launch:
 
 1. The window opens on the **Keys** tab. Paste your keys and hit Save keys, they're saved in your Mac Keychain. Change them any time in the same tab.
-2. Whisper downloads its `small.en` model (about 250MB), one time.
+2. Whisper downloads its `large-v3-turbo` model (about 1.6GB), one time. To use less memory, pick Small under **Settings > Hearing you**.
 3. macOS will ask for **Microphone** access. Say yes. To use a different mic, pick it in the **Settings** tab.
 4. Add "Core" (or your terminal, if you run from the terminal) under **System Settings > Privacy & Security > Accessibility**, or key presses are ignored.
 5. The first time it quits an app or toggles dark mode you'll get an **Automation** prompt. Say yes.
@@ -136,7 +136,7 @@ Keys can also go in a `.env` file in this folder (`TYPESAFE_API_KEY`, `FISH_AUDI
 ## How it works
 
 1. Audio is recorded while you hold right Option. In Hey Core mode the mic stays open, and each phrase is transcribed locally and only acted on if it starts with "Hey Core".
-2. faster-whisper transcribes it locally for free, about 0.8s.
+2. faster-whisper transcribes it locally for free, about half a second on Apple's graphics chip.
 3. One Jev call asks every question at once (category, is it compound, target, which app, which action, volume level, and so on). The code ignores the answers that don't apply. This is the speculative fan-out pattern from the TypeSafe docs.
 4. If Jev says the request is two things, a second Jev call asks the same questions twice, scoped to "the first action" and "the second action". No LLM needed to split.
 5. The action runs as a one line `osascript` or shell command.
@@ -171,6 +171,7 @@ Below 0.65 confidence it asks you to say it again, twice in a row and it gives u
 - `brains.py` runs chats on your Claude or ChatGPT plan
 - `character.py` and `assets/character.html` the character in the corner
 - `apps.json` the apps Jev can control
+- `errand.py` runs a "Hey Core" request that needs steps inside an app
 - `hands.py` clicking and typing inside apps, with its safety checks, and `halo.py` the glowing ring
 - `paths.py` where dictations, recordings and the log are kept
 - `personality.py` how he talks and what he knows about you

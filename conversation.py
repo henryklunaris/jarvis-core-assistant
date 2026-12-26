@@ -19,7 +19,7 @@ MIC_RATE, VOICE_RATE = 16000, 24000
 MIC_BLOCK = 640  # 40ms, Fish wants 20 to 100ms at a time
 IDLE_SECS = 60  # hangs up by itself, since silence is billed too
 KEEP_TURNS = 20
-LIVE = {"on": False}
+LIVE = {"on": False, "errand": False}  # a live chat, or a "Hey Core" job inside an app
 LEVELS = {"in": 0.0, "out": 0.0}  # loudness 0 to 1, the character moves with these
 START = re.compile(r"^\W*(?:(?:can|could)\s+(?:we|i)\s+|let'?s\s+|i\s+want\s+to\s+|please\s+)*(?:just\s+)?"
                    r"(?:talk|chat|have\s+a\s+(?:chat|conversation|talk)|start\s+(?:a\s+)?(?:chat|conversation|talking))"
@@ -33,9 +33,9 @@ TOOLS = [
     {"type": "function", "function": {
         "name": "mac_command",
         "description": "Do one thing on the Mac: open, quit, hide, minimise or switch to an app, open a website or new tab, change Mac or "
-                       "Spotify volume, play, pause or skip music, dark mode, set, check or cancel a timer or reminder, lock or sleep the Mac, start transcribing what they say.",
+                       "Spotify volume, play, pause or skip music, play a named song, artist or playlist on Spotify, dark mode, set, check or cancel a timer or reminder, lock or sleep the Mac, start transcribing what they say.",
         "parameters": {"type": "object", "properties": {"command": {
-            "type": "string", "description": "A short plain command, e.g. 'open Spotify' or 'set a timer for 5 minutes'"}},
+            "type": "string", "description": "A short plain command, e.g. 'open Spotify', 'play Queen on Spotify' or 'set a timer for 5 minutes'"}},
             "required": ["command"]}}},
     {"type": "function", "function": {"name": "end_chat", "description": "End the conversation when the user is finished.",
                                       "parameters": {"type": "object", "properties": {}}}},
@@ -89,6 +89,8 @@ class Conversation:
     def _open_plan(self):
         try:
             self.plan = make_brain(self.settings["brain"], self._persona(), self.tools, self._plan_tool)
+            if self.plan:
+                self.plan.on_draft = lambda name, raw: self._draft(self.current, name, raw, self.plan.stopped if self.plan else lambda: True)
         except BrainError as exc:
             print(f"  {self.settings['brain']} can't start: {exc}")
             self.notes.append("fallback")
@@ -359,6 +361,7 @@ class Conversation:
         try:
             reply = self.plan.ask(text, say, turn.cancelled).strip()
         except BrainError as exc:
+            self._dropped(turn)
             if turn.cancelled.is_set() or self.ending:
                 return True
             print(f"  {self.settings['brain']} failed: {exc}")
@@ -370,7 +373,9 @@ class Conversation:
             self.notes.append("fallback")
             return False
         print(f"  chat {self.settings['brain']} first word {int(((first or [time.time()])[0] - t) * 1000)}ms")
-        if not turn.cancelled.is_set():
+        if turn.cancelled.is_set():
+            self._dropped(turn)
+        else:
             self._finish(turn, reply)
         return True
 
@@ -393,6 +398,22 @@ class Conversation:
         self._send(turn, "" if turn.spoken else "Done.", last=True)
         if self.speaking and self.current is turn:
             self.notify("Speaking", turn.spoken)
+
+    def _draft(self, turn, name, raw, stopped):
+        """Starts typing a note while it's still being written."""
+        if name != "type_in_app" or not self.reach or not turn or not turn.committed.is_set() or self.ending or turn.cancelled.is_set() or stopped():
+            return
+        started = self.reach.live is None
+        if self.reach.draft(raw, lambda: self.ending or turn.cancelled.is_set() or stopped()) and started:
+            self.last_heard = time.time()
+            self.notify("Doing it", "Typing")
+
+    def _dropped(self, turn):
+        """If the brain stopped half way through typing, whoever takes over has to know what's already there."""
+        typed = self.reach.drop_draft() if self.reach else ""
+        if typed:
+            print(f"  half a note was typed: {len(typed)} letters")
+            turn.done.append({"name": "type_in_app", "arguments": {"text": typed}, "result": "Only this much was typed before it was cut off. Carry on from there."})
 
     def _plan_tool(self, name, arguments):
         stopped = self.plan.stopped if self.plan else lambda: True
@@ -423,7 +444,13 @@ class Conversation:
             except ValueError:
                 return False
         for _ in range(12):  # a job inside an app takes a few steps, endless loops aren't fine
-            text, calls = self._stream([system, *past, *turn.messages], turn)
+            try:
+                text, calls = self._stream([system, *past, *turn.messages], turn)
+            except Exception:
+                self._dropped(turn)
+                raise
+            if turn.cancelled.is_set():
+                self._dropped(turn)
             if turn.cancelled.is_set():
                 return
             if not calls:
@@ -456,6 +483,7 @@ class Conversation:
             try:
                 arguments = json.loads(call["function"]["arguments"] or "{}")
             except ValueError:
+                self.reach.drop_draft()
                 return "That wasn't readable, try again."
             self.notify("Doing it", {"look_at_app": "Having a look", "type_in_app": "Typing", "scroll_app": "Scrolling"}.get(name, "Clicking"))
             t = time.time()
@@ -506,6 +534,8 @@ class Conversation:
                     call["id"] = part.get("id") or call["id"]
                     for key in ("name", "arguments"):
                         call["function"][key] += (part.get("function") or {}).get(key) or ""
+                    if part.get("index", 0) == 0:
+                        self._draft(turn, call["function"]["name"], call["function"]["arguments"], lambda: False)
                 piece = delta.get("content") or ""
                 if piece:
                     first = first or time.time()

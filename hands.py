@@ -1,4 +1,5 @@
 """Core's hands: reads the names of the controls in the app in front, then clicks, types and scrolls. Asks before anything risky."""
+import json
 import re
 import threading
 import time
@@ -21,7 +22,7 @@ SECRET = re.compile(r"\b(?:password|passcode|passphrase|pin|cvv|cvc|security cod
 SEARCH = re.compile(r"^\W*(?:search|find|filter)\b|address and search|search or (?:enter|type)|what do you want to (?:play|listen)", re.I)
 YES = re.compile(r"^\W*(?:yes|yeah|yep|yup|sure|ok|okay|go ahead|go for it|do it|please do|absolutely|of course|correct|confirm(?:ed)?|that'?s (?:fine|right))\b", re.I)
 NO = re.compile(r"\b(?:no|nope|not|don'?t|wait|stop|cancel|hold|actually|but|instead|change|never)\b", re.I)
-WEB_APPS = ("com.brave.", "com.google.Chrome", "com.spotify.")  # what they show is really a web page
+WEB_APPS = ("com.brave.", "com.google.Chrome")  # what they show is really a web page
 WINDOW_BUTTONS = {"AXCloseButton", "AXMinimizeButton", "AXZoomButton", "AXFullScreenButton"}
 KINDS = {"AXButton": "button", "AXPopUpButton": "menu button", "AXMenuButton": "menu button", "AXCheckBox": "checkbox", "AXRadioButton": "option",
          "AXTextField": "text field", "AXTextArea": "text box", "AXComboBox": "text field", "AXSearchField": "text field", "AXLink": "link", "AXRow": "row",
@@ -74,12 +75,33 @@ class Item:
         return f"{number} {self.kind} {self.name and chr(34) + self.name + chr(34) or '(no name)'}{extra}{' (typing here)' if self.focused else ''}"
 
 
+def so_far(raw):
+    """(number or None for where the cursor is, text, whether the text is complete) from a type_in_app call that's still being written, or None if it's too early."""
+    m = re.match(r'\s*\{\s*(?:"number"\s*:\s*"?(\d+)"?\s*,\s*)?"text"\s*:\s*"((?:[^"\\]|\\.)*)("?)', raw, re.S)
+    if not m:
+        return None
+    text = re.sub(r"\\(?:u[0-9a-fA-F]{0,3})?$", "", m[2])
+    text = re.sub(r"\\u[dD][89abAB][0-9a-fA-F]{2}$", "", text)  # half an emoji
+    try:
+        return int(m[1]) if m[1] else None, json.loads(f'"{text}"', strict=False), bool(m[3])
+    except ValueError:
+        return None
+
+
+class Draft:
+    """A note being typed while the brain is still writing it."""
+    def __init__(self, number):
+        self.number, self.text, self.typed, self.problem, self.box = number, "", "", None, None
+        self.complete, self.done = threading.Event(), threading.Event()
+
+
 class Hands:
     def __init__(self, point=None):
         """point(rect or None, pressed) moves the glowing ring, rect is x, y, width, height from the top left of the main screen."""
         self.point = point or (lambda rect, pressed=False: None)
         self.lock = threading.Lock()
         self.items, self.count, self.app = {}, 0, None
+        self.live = None  # the Draft being typed, if there is one
         self.pending = self.approved = None  # (app, what, name, moment) waiting for a yes, and the one that just got it
 
     # ------------------------------------------------------------------ permission
@@ -175,6 +197,8 @@ class Hands:
         left = len(found) - len(lines)
         more = f"\n{left} more not shown, look again with find to search them." if left > 0 else ""
         empty = "Nothing matches that. Look without find to see everything." if words else "This app doesn't describe its controls, so you can't use it yet."
+        if app.bundleIdentifier() == "com.spotify.client" and not self.page:
+            more += "\nSpotify hides what's in its window. To play something, use mac_command, like 'play Queen on Spotify'. Only its menus work here."
         return f"{app.localizedName()}{f', window {chr(34)}{title}{chr(34)}' if title else ''}. {NOTE}\n" + ("\n".join(lines) or empty) + more
 
     @staticmethod
@@ -247,12 +271,95 @@ class Hands:
         return items
 
     # ------------------------------------------------------------------ doing
+    # ------------------------------------------------------------------ typing along
+    def draft(self, raw, cancelled):
+        """raw is the type_in_app call as far as it's been written. Only for notes, where typing can't send anything. True if it's typing along."""
+        got = so_far(raw)
+        if not got:
+            return False
+        number, text, _ = got
+        if not self.live:
+            app = NSWorkspace.sharedWorkspace().frontmostApplication()
+            if len(text) < 3 or not app or app.bundleIdentifier() not in NOTE_APPS or app.processIdentifier() != self.app:
+                return False
+            item = self.items.get(number) if number is not None else self._focused()
+            if not item or item.kind != "text box" or item.secret or SEARCH.search(item.name):
+                return False
+            self.live = Draft(number)
+            threading.Thread(target=self._type_along, args=(self.live, item, cancelled), daemon=True).start()
+        if number == self.live.number and len(text) <= 2000:
+            self.live.text = text
+        return True
+
+    def _type_along(self, live, item, cancelled):
+        try:
+            with self.lock:
+                app = self._front()
+                if app.processIdentifier() != self.app:
+                    raise RuntimeError("the app in front has changed")
+                if live.number is not None:
+                    if self._click(item, False, cancelled):
+                        return
+                    time.sleep(0.15)
+                box = live.box = self._focused()
+                if not box or box.kind not in TYPEABLE or box.secret or item.element != box.element and overlaps(item.frame, box.frame or item.frame) is False:
+                    raise RuntimeError("the text box didn't take the click")
+                while not cancelled():
+                    piece = live.text[len(live.typed):len(live.typed) + 4]
+                    if piece:
+                        self._letters(app, piece)
+                        live.typed += piece
+                        time.sleep(0.012)
+                    elif live.complete.is_set():
+                        return
+                    else:
+                        time.sleep(0.02)
+        except Exception as exc:
+            live.problem = str(exc)
+        finally:
+            self.point(None, False)
+            live.done.set()
+
+    def drop_draft(self):
+        """The brain stopped part way through. Returns what had been typed."""
+        live, self.live = self.live, None
+        if not live:
+            return ""
+        live.complete.set()
+        live.done.wait(8)
+        return live.typed
+
+    def _finish_draft(self, arguments):
+        """The whole call has arrived, so type whatever is left. Returns the finished Draft, or None if there wasn't one."""
+        live, self.live = self.live, None
+        if not live:
+            return None
+        text = str(arguments.get("text") or "")
+        number = arguments.get("number")
+        item = self.items.get(int(number)) if str(number or "").isdigit() else None
+        same = str(number) == str(live.number) or live.number is None and item and live.box and item.element == live.box.element
+        if same and text.startswith(live.typed):
+            live.text = text[:2000]
+        else:
+            live.problem = live.problem or "what was asked for changed half way"
+        live.complete.set()
+        live.done.wait(15)
+        return live
+
     def use(self, name, arguments, cancelled=lambda: False):
         """One tool call from the brain. Returns what happened in words."""
+        live = self._finish_draft(arguments) if name == "type_in_app" else None
         with self.lock:
             try:
                 if cancelled():
-                    return "Cancelled, don't do it."
+                    return "Cancelled part way through." if live and live.typed else "Cancelled, don't do it."
+                if live and live.typed and (live.problem or live.typed != str(arguments.get("text") or "")):
+                    return f"Only part of it was typed, up to {live.typed[-40:]!r}: {live.problem or 'it was too long'}. Look before typing the rest, so nothing is there twice."
+                if live and live.typed:
+                    if not arguments.get("enter"):
+                        time.sleep(0.4)
+                        return f"Typed it. Now showing:\n{self.look()}"
+                    arguments = {"text": "", "enter": True}  # only Enter is left
                 return self._use(name, arguments, cancelled)
             except RuntimeError as exc:
                 return f"Not done: {exc}."
@@ -429,14 +536,21 @@ class Hands:
             for i in range(0, len(line), 12):
                 if cancelled():
                     return
+                self._letters(app, line[i:i + 12])
+                time.sleep(0.025)
+
+    def _letters(self, app, text):
+        """A few letters at a time, with Enter for each new line."""
+        for n, piece in enumerate(text.split("\n")):
+            if n:
+                self._press(app, *KEYS["enter"])
+            if piece:
                 self._still_front(app)
                 for down in (True, False):
                     event = Quartz.CGEventCreateKeyboardEvent(None, 0, down)
-                    piece = line[i:i + 12]
                     Quartz.CGEventKeyboardSetUnicodeString(event, len(piece.encode("utf-16-le")) // 2, piece)
                     Quartz.CGEventSetFlags(event, 0)
                     Quartz.CGEventPost(Quartz.kCGHIDEventTap, event)
-                time.sleep(0.025)
 
     def _still_front(self, app):
         front = NSWorkspace.sharedWorkspace().frontmostApplication()
@@ -496,8 +610,8 @@ TOOLS = [
          "also covers the app's menus at the top of the screen.", find={"type": "string", "description": "Optional words to search for, e.g. 'new folder'"}),
     tool("click_in_app", "Click one thing from the latest list. Returns what the app shows afterwards.", ("number",), number=NUMBER,
          double={"type": "boolean", "description": "Double click, for opening files and folders"}),
-    tool("type_in_app", "Type text into a text box. Returns what the app shows afterwards.", ("text",), text={"type": "string"},
-         number={**NUMBER, "description": "The text box's number. Leave out to type where the cursor is"},
+    tool("type_in_app", "Type text into a text box. Returns what the app shows afterwards.", ("text",),
+         number={**NUMBER, "description": "The text box's number, always give it first. Leave out to type where the cursor is"}, text={"type": "string"},
          enter={"type": "boolean", "description": "Press Enter afterwards, e.g. to search"}),
     tool("press_key", "Press one key: " + ", ".join(KEYS) + ".", ("key",), key={"type": "string", "enum": list(KEYS)}),
     tool("scroll_app", "Scroll the app in front.", ("direction",), direction={"type": "string", "enum": ["down", "up"]}),
