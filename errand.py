@@ -33,8 +33,8 @@ class Errand(Conversation):
     def waiting(self):
         return self.asked and time.time() - self.finished < 30
 
-    def begin(self, text, earlier=""):
-        """earlier is their last few commands, so "that" and "there" make sense."""
+    def begin(self, text, earlier="", picked=None):
+        """earlier is their last few commands, so "that" and "there" make sense. picked is the text they've highlighted."""
         if self.forgetting:
             self.forgetting.cancel()
         settings = self.get_settings()
@@ -44,6 +44,9 @@ class Errand(Conversation):
         self.reach.heard(text, self.said if self.waiting() else "")  # only their own words can give the OK
         self.asked = False
         before = f"(Their last few commands, only for working out what they mean now, don't do these again:\n{earlier})\n\n" if earlier else ""
+        if picked:
+            self.picked = picked
+            before += f"({picked.as_notes()})\n\n"
         self.current = turn = self._new_turn(before + text)
         turn.words = text
         turn.committed.set()

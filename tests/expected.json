@@ -219,5 +219,23 @@
  "resume": [
   "asks the LLM",
   "asks them to repeat it"
+ ],
+ "translate this to Polish": [
+  "asks them to highlight it first"
+ ],
+ "rewrite this into formal language for my email to Sam": [
+  "works inside an app: rewrite this into formal language for my email to Sam"
+ ],
+ "make this shorter": [
+  "asks them to highlight it first"
+ ],
+ "fix the spelling": [
+  "asks them to highlight it first"
+ ],
+ "what does this mean": [
+  "asks them to highlight it first"
+ ],
+ "translate good morning to Polish": [
+  "asks the LLM"
  ]
 }

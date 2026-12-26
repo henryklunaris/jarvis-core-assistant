@@ -7,7 +7,7 @@
    ],
    "compound": [
     false,
-    0.96
+    0.95
    ],
    "target": [
     "app",
@@ -23,7 +23,7 @@
    ],
    "browser_action": [
     "open_site",
-    0.28
+    0.34
    ],
    "volume_action": [
     "none",
@@ -31,19 +31,19 @@
    ],
    "volume_scope": [
     "spotify",
-    0.84
+    0.88
    ],
    "volume_level": [
     "medium",
-    0.69
+    0.74
    ],
    "display_action": [
     "none",
-    0.79
+    0.77
    ],
    "media_action": [
     "none",
-    0.89
+    0.86
    ],
    "timer_action": [
     "none",
@@ -51,6 +51,10 @@
    ],
    "system_action": [
     "none",
+    1.0
+   ],
+   "highlighted": [
+    "no",
     1.0
    ],
    "reach": [
@@ -73,23 +77,23 @@
    ],
    "first_browser_action": [
     "none",
-    0.44
+    0.43
    ],
    "first_volume_action": [
     "none",
-    0.99
+    1.0
    ],
    "first_volume_scope": [
     "spotify",
-    0.68
+    0.7
    ],
    "first_volume_level": [
     "quiet",
-    0.32
+    0.26
    ],
    "first_display_action": [
     "none",
-    0.95
+    0.96
    ],
    "first_media_action": [
     "none",
@@ -105,19 +109,19 @@
    ],
    "second_target": [
     "app",
-    0.96
+    0.95
    ],
    "second_app": [
-    "spotify",
-    0.49
+    "none",
+    0.63
    ],
    "second_app_action": [
     "open",
-    0.93
+    0.9
    ],
    "second_browser_action": [
     "none",
-    0.68
+    0.7
    ],
    "second_volume_action": [
     "none",
@@ -125,11 +129,11 @@
    ],
    "second_volume_scope": [
     "spotify",
-    0.68
+    0.72
    ],
    "second_volume_level": [
     "quiet",
-    0.34
+    0.49
    ],
    "second_display_action": [
     "none",
@@ -137,7 +141,7 @@
    ],
    "second_media_action": [
     "none",
-    0.99
+    0.98
    ],
    "second_timer_action": [
     "none",
@@ -173,35 +177,39 @@
    ],
    "browser_action": [
     "none",
-    0.92
+    0.89
    ],
    "volume_action": [
     "none",
-    0.75
+    0.64
    ],
    "volume_scope": [
     "spotify",
-    0.82
+    0.76
    ],
    "volume_level": [
     "silent",
-    0.83
+    0.78
    ],
    "display_action": [
     "none",
-    0.93
+    0.95
    ],
    "media_action": [
     "pause",
-    0.66
+    0.59
    ],
    "timer_action": [
     "none",
-    0.81
+    0.77
    ],
    "system_action": [
     "none",
     0.98
+   ],
+   "highlighted": [
+    "no",
+    1.0
    ],
    "reach": [
     "simple",
@@ -211,7 +219,7 @@
   "split": {
    "first_target": [
     "app",
-    1.0
+    0.99
    ],
    "first_app": [
     "spotify",
@@ -223,19 +231,19 @@
    ],
    "first_browser_action": [
     "none",
-    0.92
+    0.94
    ],
    "first_volume_action": [
     "none",
-    0.81
+    0.88
    ],
    "first_volume_scope": [
     "spotify",
-    0.74
+    0.76
    ],
    "first_volume_level": [
-    "silent",
-    0.63
+    "quiet",
+    0.55
    ],
    "first_display_action": [
     "none",
@@ -243,7 +251,7 @@
    ],
    "first_media_action": [
     "pause",
-    0.57
+    0.45
    ],
    "first_timer_action": [
     "none",
@@ -255,11 +263,11 @@
    ],
    "second_target": [
     "app",
-    0.93
+    0.94
    ],
    "second_app": [
     "spotify",
-    0.59
+    0.58
    ],
    "second_app_action": [
     "quit",
@@ -271,15 +279,15 @@
    ],
    "second_volume_action": [
     "none",
-    0.93
+    0.94
    ],
    "second_volume_scope": [
     "spotify",
-    0.62
+    0.64
    ],
    "second_volume_level": [
     "quiet",
-    0.45
+    0.46
    ],
    "second_display_action": [
     "none",
@@ -287,11 +295,11 @@
    ],
    "second_media_action": [
     "none",
-    0.69
+    0.64
    ],
    "second_timer_action": [
     "none",
-    0.95
+    0.96
    ],
    "second_system_action": [
     "none",
@@ -303,15 +311,15 @@
   "one": {
    "category": [
     "mac_command",
-    0.97
+    0.99
    ],
    "compound": [
     false,
-    0.79
+    0.84
    ],
    "target": [
     "app",
-    0.54
+    0.64
    ],
    "app": [
     "brave",
@@ -323,77 +331,81 @@
    ],
    "browser_action": [
     "none",
-    0.46
+    0.44
    ],
    "volume_action": [
-    "mute",
-    0.34
+    "none",
+    0.32
    ],
    "volume_scope": [
     "system",
-    0.88
+    0.86
    ],
    "volume_level": [
     "silent",
-    0.62
+    0.64
    ],
    "display_action": [
     "none",
-    0.61
+    0.68
    ],
    "media_action": [
     "none",
-    0.77
+    0.79
    ],
    "timer_action": [
     "none",
-    0.45
+    0.37
    ],
    "system_action": [
     "none",
-    0.77
+    0.76
+   ],
+   "highlighted": [
+    "no",
+    0.84
    ],
    "reach": [
     "simple",
-    0.94
+    0.96
    ]
   },
   "split": {
    "first_target": [
     "app",
-    0.64
+    0.54
    ],
    "first_app": [
     "brave",
-    1.0
+    0.99
    ],
    "first_app_action": [
     "hide",
-    1.0
+    0.99
    ],
    "first_browser_action": [
     "none",
-    0.72
+    0.64
    ],
    "first_volume_action": [
     "none",
-    0.89
+    0.81
    ],
    "first_volume_scope": [
     "system",
-    0.94
+    0.92
    ],
    "first_volume_level": [
     "quiet",
-    0.22
+    0.4
    ],
    "first_display_action": [
     "none",
-    0.95
+    0.92
    ],
    "first_media_action": [
     "none",
-    0.95
+    0.94
    ],
    "first_timer_action": [
     "none",
@@ -405,11 +417,11 @@
    ],
    "second_target": [
     "app",
-    0.62
+    0.51
    ],
    "second_app": [
     "brave",
-    0.78
+    0.8
    ],
    "second_app_action": [
     "hide",
@@ -417,31 +429,31 @@
    ],
    "second_browser_action": [
     "none",
-    0.79
+    0.74
    ],
    "second_volume_action": [
     "none",
-    0.82
+    0.92
    ],
    "second_volume_scope": [
     "system",
-    0.92
+    0.86
    ],
    "second_volume_level": [
     "quiet",
-    0.27
+    0.43
    ],
    "second_display_action": [
     "none",
-    0.91
+    0.89
    ],
    "second_media_action": [
     "none",
-    0.92
+    0.91
    ],
    "second_timer_action": [
     "none",
-    0.96
+    0.95
    ],
    "second_system_action": [
     "none",
@@ -457,11 +469,11 @@
    ],
    "compound": [
     false,
-    0.88
+    0.86
    ],
    "target": [
     "app",
-    0.7
+    0.68
    ],
    "app": [
     "notes",
@@ -473,19 +485,19 @@
    ],
    "browser_action": [
     "none",
-    0.94
+    0.92
    ],
    "volume_action": [
     "none",
-    0.65
+    0.68
    ],
    "volume_scope": [
     "system",
-    0.84
+    0.82
    ],
    "volume_level": [
     "silent",
-    0.57
+    0.61
    ],
    "display_action": [
     "none",
@@ -493,33 +505,37 @@
    ],
    "media_action": [
     "none",
-    0.84
+    0.86
    ],
    "timer_action": [
     "none",
-    0.41
+    0.45
    ],
    "system_action": [
     "none",
-    0.94
+    0.91
+   ],
+   "highlighted": [
+    "no",
+    0.44
    ],
    "reach": [
     "simple",
-    0.76
+    0.82
    ]
   },
   "split": {
    "first_target": [
     "app",
-    0.74
+    0.8
    ],
    "first_app": [
     "notes",
-    0.92
+    0.89
    ],
    "first_app_action": [
     "minimise",
-    0.74
+    0.77
    ],
    "first_browser_action": [
     "none",
@@ -535,7 +551,7 @@
    ],
    "first_volume_level": [
     "quiet",
-    0.29
+    0.33
    ],
    "first_display_action": [
     "none",
@@ -543,11 +559,11 @@
    ],
    "first_media_action": [
     "none",
-    0.96
+    0.95
    ],
    "first_timer_action": [
     "none",
-    0.93
+    0.92
    ],
    "first_system_action": [
     "none",
@@ -555,19 +571,19 @@
    ],
    "second_target": [
     "app",
-    0.71
+    0.7
    ],
    "second_app": [
     "notes",
-    0.83
+    0.86
    ],
    "second_app_action": [
     "minimise",
-    0.54
+    0.59
    ],
    "second_browser_action": [
     "none",
-    0.97
+    0.98
    ],
    "second_volume_action": [
     "none",
@@ -575,23 +591,23 @@
    ],
    "second_volume_scope": [
     "system",
-    0.82
+    0.76
    ],
    "second_volume_level": [
     "quiet",
-    0.22
+    0.37
    ],
    "second_display_action": [
     "none",
-    0.99
+    1.0
    ],
    "second_media_action": [
     "none",
-    0.98
+    0.99
    ],
    "second_timer_action": [
     "none",
-    0.97
+    0.96
    ],
    "second_system_action": [
     "none",
@@ -611,7 +627,7 @@
    ],
    "target": [
     "browser",
-    0.86
+    0.85
    ],
    "app": [
     "chrome",
@@ -619,11 +635,11 @@
    ],
    "app_action": [
     "focus",
-    0.98
+    0.99
    ],
    "browser_action": [
     "none",
-    0.67
+    0.64
    ],
    "volume_action": [
     "none",
@@ -639,18 +655,22 @@
    ],
    "display_action": [
     "none",
-    0.85
+    0.83
    ],
    "media_action": [
     "none",
-    0.91
+    0.89
    ],
    "timer_action": [
     "none",
-    0.91
+    0.93
    ],
    "system_action": [
     "none",
+    1.0
+   ],
+   "highlighted": [
+    "no",
     1.0
    ],
    "reach": [
@@ -661,7 +681,7 @@
   "split": {
    "first_target": [
     "browser",
-    0.73
+    0.78
    ],
    "first_app": [
     "chrome",
@@ -681,11 +701,11 @@
    ],
    "first_volume_scope": [
     "system",
-    0.92
+    0.94
    ],
    "first_volume_level": [
     "quiet",
-    0.23
+    0.26
    ],
    "first_display_action": [
     "none",
@@ -693,7 +713,7 @@
    ],
    "first_media_action": [
     "none",
-    0.94
+    0.95
    ],
    "first_timer_action": [
     "none",
@@ -705,19 +725,19 @@
    ],
    "second_target": [
     "browser",
-    0.85
+    0.87
    ],
    "second_app": [
     "chrome",
-    0.82
+    0.77
    ],
    "second_app_action": [
     "focus",
-    0.88
+    0.9
    ],
    "second_browser_action": [
     "none",
-    0.82
+    0.88
    ],
    "second_volume_action": [
     "none",
@@ -725,19 +745,19 @@
    ],
    "second_volume_scope": [
     "system",
-    0.94
+    0.92
    ],
    "second_volume_level": [
     "quiet",
-    0.26
+    0.17
    ],
    "second_display_action": [
     "none",
-    0.93
+    0.97
    ],
    "second_media_action": [
     "none",
-    0.98
+    0.99
    ],
    "second_timer_action": [
     "none",
@@ -757,7 +777,7 @@
    ],
    "compound": [
     false,
-    0.95
+    0.94
    ],
    "target": [
     "browser",
@@ -769,7 +789,7 @@
    ],
    "app_action": [
     "none",
-    0.77
+    0.83
    ],
    "browser_action": [
     "open_site",
@@ -777,19 +797,19 @@
    ],
    "volume_action": [
     "none",
-    0.94
+    0.95
    ],
    "volume_scope": [
     "system",
-    0.96
+    0.98
    ],
    "volume_level": [
     "quiet",
-    0.47
+    0.53
    ],
    "display_action": [
     "none",
-    0.89
+    0.85
    ],
    "media_action": [
     "none",
@@ -801,6 +821,10 @@
    ],
    "system_action": [
     "none",
+    1.0
+   ],
+   "highlighted": [
+    "no",
     1.0
    ],
    "reach": [
@@ -835,15 +859,15 @@
    ],
    "first_volume_level": [
     "quiet",
-    0.22
+    0.28
    ],
    "first_display_action": [
     "none",
-    0.97
+    0.96
    ],
    "first_media_action": [
     "none",
-    0.98
+    0.96
    ],
    "first_timer_action": [
     "none",
@@ -855,7 +879,7 @@
    ],
    "second_target": [
     "browser",
-    0.98
+    0.96
    ],
    "second_app": [
     "none",
@@ -863,11 +887,11 @@
    ],
    "second_app_action": [
     "none",
-    0.8
+    0.78
    ],
    "second_browser_action": [
     "none",
-    0.49
+    0.48
    ],
    "second_volume_action": [
     "none",
@@ -879,15 +903,15 @@
    ],
    "second_volume_level": [
     "quiet",
-    0.31
+    0.26
    ],
    "second_display_action": [
     "none",
-    1.0
+    0.99
    ],
    "second_media_action": [
     "none",
-    1.0
+    0.99
    ],
    "second_timer_action": [
     "none",
@@ -907,7 +931,7 @@
    ],
    "compound": [
     false,
-    0.73
+    0.79
    ],
    "target": [
     "browser",
@@ -919,7 +943,7 @@
    ],
    "app_action": [
     "none",
-    0.81
+    0.86
    ],
    "browser_action": [
     "open_site",
@@ -935,15 +959,15 @@
    ],
    "volume_level": [
     "quiet",
-    0.48
+    0.46
    ],
    "display_action": [
     "none",
-    0.6
+    0.64
    ],
    "media_action": [
     "none",
-    0.94
+    0.96
    ],
    "timer_action": [
     "none",
@@ -953,9 +977,13 @@
     "none",
     1.0
    ],
+   "highlighted": [
+    "no",
+    1.0
+   ],
    "reach": [
     "simple",
-    0.9
+    0.88
    ]
   },
   "split": {
@@ -965,11 +993,11 @@
    ],
    "first_app": [
     "brave",
-    0.98
+    0.93
    ],
    "first_app_action": [
     "none",
-    0.83
+    0.74
    ],
    "first_browser_action": [
     "open_site",
@@ -989,7 +1017,7 @@
    ],
    "first_display_action": [
     "none",
-    0.88
+    0.87
    ],
    "first_media_action": [
     "none",
@@ -1005,19 +1033,19 @@
    ],
    "second_target": [
     "browser",
-    0.94
+    0.93
    ],
    "second_app": [
     "brave",
-    0.93
+    0.94
    ],
    "second_app_action": [
     "none",
-    0.35
+    0.4
    ],
    "second_browser_action": [
     "open_site",
-    0.55
+    0.48
    ],
    "second_volume_action": [
     "none",
@@ -1029,11 +1057,11 @@
    ],
    "second_volume_level": [
     "quiet",
-    0.28
+    0.23
    ],
    "second_display_action": [
     "none",
-    0.88
+    0.89
    ],
    "second_media_action": [
     "none",
@@ -1057,7 +1085,7 @@
    ],
    "compound": [
     false,
-    0.95
+    0.94
    ],
    "target": [
     "browser",
@@ -1081,19 +1109,19 @@
    ],
    "volume_scope": [
     "system",
-    0.94
+    0.96
    ],
    "volume_level": [
     "quiet",
-    0.37
+    0.35
    ],
    "display_action": [
     "none",
-    0.96
+    0.97
    ],
    "media_action": [
     "none",
-    0.96
+    0.94
    ],
    "timer_action": [
     "none",
@@ -1101,6 +1129,10 @@
    ],
    "system_action": [
     "none",
+    1.0
+   ],
+   "highlighted": [
+    "no",
     1.0
    ],
    "reach": [
@@ -1135,7 +1167,7 @@
    ],
    "first_volume_level": [
     "quiet",
-    0.42
+    0.33
    ],
    "first_display_action": [
     "none",
@@ -1143,7 +1175,7 @@
    ],
    "first_media_action": [
     "none",
-    0.99
+    1.0
    ],
    "first_timer_action": [
     "none",
@@ -1167,7 +1199,7 @@
    ],
    "second_browser_action": [
     "new_tab",
-    0.4
+    0.49
    ],
    "second_volume_action": [
     "none",
@@ -1179,7 +1211,7 @@
    ],
    "second_volume_level": [
     "quiet",
-    0.29
+    0.32
    ],
    "second_display_action": [
     "none",
@@ -1203,11 +1235,11 @@
   "one": {
    "category": [
     "mac_command",
-    0.96
+    0.93
    ],
    "compound": [
     false,
-    0.92
+    0.91
    ],
    "target": [
     "volume",
@@ -1239,19 +1271,23 @@
    ],
    "display_action": [
     "none",
-    0.63
+    0.57
    ],
    "media_action": [
     "play",
-    0.64
+    0.6
    ],
    "timer_action": [
     "none",
-    0.53
+    0.56
    ],
    "system_action": [
     "none",
     0.97
+   ],
+   "highlighted": [
+    "no",
+    1.0
    ],
    "reach": [
     "simple",
@@ -1285,19 +1321,19 @@
    ],
    "first_volume_level": [
     "loud",
-    0.88
+    0.86
    ],
    "first_display_action": [
     "none",
-    0.89
+    0.91
    ],
    "first_media_action": [
     "none",
-    0.65
+    0.71
    ],
    "first_timer_action": [
     "none",
-    0.97
+    0.96
    ],
    "first_system_action": [
     "none",
@@ -1305,7 +1341,7 @@
    ],
    "second_target": [
     "volume",
-    0.96
+    0.98
    ],
    "second_app": [
     "none",
@@ -1313,7 +1349,7 @@
    ],
    "second_app_action": [
     "none",
-    1.0
+    0.98
    ],
    "second_browser_action": [
     "none",
@@ -1321,7 +1357,7 @@
    ],
    "second_volume_action": [
     "up",
-    0.86
+    0.88
    ],
    "second_volume_scope": [
     "system",
@@ -1329,23 +1365,23 @@
    ],
    "second_volume_level": [
     "loud",
-    0.76
+    0.8
    ],
    "second_display_action": [
     "none",
-    0.93
+    0.91
    ],
    "second_media_action": [
     "none",
-    0.66
+    0.68
    ],
    "second_timer_action": [
     "none",
-    0.99
+    0.97
    ],
    "second_system_action": [
     "none",
-    0.98
+    0.97
    ]
   }
  },
@@ -1385,7 +1421,7 @@
    ],
    "volume_level": [
     "quiet",
-    0.94
+    0.95
    ],
    "display_action": [
     "none",
@@ -1393,14 +1429,18 @@
    ],
    "media_action": [
     "none",
-    0.75
+    0.84
    ],
    "timer_action": [
     "none",
-    0.93
+    0.95
    ],
    "system_action": [
     "none",
+    1.0
+   ],
+   "highlighted": [
+    "no",
     1.0
    ],
    "reach": [
@@ -1435,7 +1475,7 @@
    ],
    "first_volume_level": [
     "quiet",
-    0.93
+    0.92
    ],
    "first_display_action": [
     "none",
@@ -1471,7 +1511,7 @@
    ],
    "second_volume_action": [
     "down",
-    0.56
+    0.62
    ],
    "second_volume_scope": [
     "system",
@@ -1479,7 +1519,7 @@
    ],
    "second_volume_level": [
     "quiet",
-    0.87
+    0.88
    ],
    "second_display_action": [
     "none",
@@ -1503,7 +1543,7 @@
   "one": {
    "category": [
     "mac_command",
-    0.6
+    0.61
    ],
    "compound": [
     false,
@@ -1527,11 +1567,11 @@
    ],
    "volume_action": [
     "mute",
-    0.75
+    0.72
    ],
    "volume_scope": [
     "system",
-    0.94
+    0.96
    ],
    "volume_level": [
     "silent",
@@ -1539,19 +1579,23 @@
    ],
    "display_action": [
     "none",
-    0.75
+    0.71
    ],
    "media_action": [
     "none",
-    0.7
+    0.6
    ],
    "timer_action": [
     "cancel",
-    0.72
+    0.69
    ],
    "system_action": [
     "none",
-    0.94
+    0.92
+   ],
+   "highlighted": [
+    "no",
+    0.98
    ],
    "reach": [
     "simple",
@@ -1581,7 +1625,7 @@
    ],
    "first_volume_scope": [
     "system",
-    1.0
+    0.98
    ],
    "first_volume_level": [
     "silent",
@@ -1589,15 +1633,15 @@
    ],
    "first_display_action": [
     "none",
-    0.96
+    0.97
    ],
    "first_media_action": [
     "none",
-    0.82
+    0.81
    ],
    "first_timer_action": [
     "none",
-    0.59
+    0.64
    ],
    "first_system_action": [
     "none",
@@ -1613,7 +1657,7 @@
    ],
    "second_app_action": [
     "none",
-    0.99
+    1.0
    ],
    "second_browser_action": [
     "none",
@@ -1621,11 +1665,11 @@
    ],
    "second_volume_action": [
     "mute",
-    0.62
+    0.63
    ],
    "second_volume_scope": [
     "system",
-    0.94
+    0.96
    ],
    "second_volume_level": [
     "silent",
@@ -1633,15 +1677,15 @@
    ],
    "second_display_action": [
     "none",
-    0.92
+    0.93
    ],
    "second_media_action": [
     "none",
-    0.81
+    0.8
    ],
    "second_timer_action": [
     "none",
-    0.75
+    0.71
    ],
    "second_system_action": [
     "none",
@@ -1677,15 +1721,15 @@
    ],
    "volume_action": [
     "unmute",
-    0.81
+    0.82
    ],
    "volume_scope": [
     "system",
-    0.98
+    0.96
    ],
    "volume_level": [
     "medium",
-    0.4
+    0.41
    ],
    "display_action": [
     "none",
@@ -1693,14 +1737,18 @@
    ],
    "media_action": [
     "play",
-    0.66
+    0.69
    ],
    "timer_action": [
     "none",
-    0.88
+    0.89
    ],
    "system_action": [
     "none",
+    1.0
+   ],
+   "highlighted": [
+    "no",
     1.0
    ],
    "reach": [
@@ -1727,7 +1775,7 @@
    ],
    "first_volume_action": [
     "unmute",
-    0.96
+    0.94
    ],
    "first_volume_scope": [
     "system",
@@ -1735,7 +1783,7 @@
    ],
    "first_volume_level": [
     "medium",
-    0.22
+    0.19
    ],
    "first_display_action": [
     "none",
@@ -1743,11 +1791,11 @@
    ],
    "first_media_action": [
     "none",
-    0.69
+    0.76
    ],
    "first_timer_action": [
     "none",
-    0.97
+    0.96
    ],
    "first_system_action": [
     "none",
@@ -1771,7 +1819,7 @@
    ],
    "second_volume_action": [
     "unmute",
-    0.57
+    0.51
    ],
    "second_volume_scope": [
     "system",
@@ -1779,7 +1827,7 @@
    ],
    "second_volume_level": [
     "quiet",
-    0.31
+    0.27
    ],
    "second_display_action": [
     "none",
@@ -1787,11 +1835,11 @@
    ],
    "second_media_action": [
     "none",
-    0.76
+    0.8
    ],
    "second_timer_action": [
     "none",
-    0.97
+    0.99
    ],
    "second_system_action": [
     "none",
@@ -1827,7 +1875,7 @@
    ],
    "volume_action": [
     "set",
-    0.95
+    0.94
    ],
    "volume_scope": [
     "system",
@@ -1843,7 +1891,7 @@
    ],
    "media_action": [
     "none",
-    0.6
+    0.64
    ],
    "timer_action": [
     "none",
@@ -1851,6 +1899,10 @@
    ],
    "system_action": [
     "none",
+    1.0
+   ],
+   "highlighted": [
+    "no",
     1.0
    ],
    "reach": [
@@ -1893,7 +1945,7 @@
    ],
    "first_media_action": [
     "none",
-    0.99
+    0.98
    ],
    "first_timer_action": [
     "none",
@@ -1921,7 +1973,7 @@
    ],
    "second_volume_action": [
     "set",
-    0.74
+    0.77
    ],
    "second_volume_scope": [
     "system",
@@ -1929,7 +1981,7 @@
    ],
    "second_volume_level": [
     "loud",
-    0.97
+    1.0
    ],
    "second_display_action": [
     "none",
@@ -1937,7 +1989,7 @@
    ],
    "second_media_action": [
     "none",
-    0.98
+    0.99
    ],
    "second_timer_action": [
     "none",
@@ -1957,7 +2009,7 @@
    ],
    "compound": [
     false,
-    0.92
+    0.91
    ],
    "target": [
     "volume",
@@ -1973,7 +2025,7 @@
    ],
    "browser_action": [
     "none",
-    0.66
+    0.68
    ],
    "volume_action": [
     "down",
@@ -1985,33 +2037,37 @@
    ],
    "volume_level": [
     "quiet",
-    0.87
+    0.88
    ],
    "display_action": [
     "none",
-    0.97
+    0.96
    ],
    "media_action": [
     "none",
-    0.56
+    0.57
    ],
    "timer_action": [
     "none",
-    0.95
+    0.93
    ],
    "system_action": [
     "none",
+    0.98
+   ],
+   "highlighted": [
+    "no",
     1.0
    ],
    "reach": [
     "simple",
-    0.96
+    0.94
    ]
   },
   "split": {
    "first_target": [
     "volume",
-    0.92
+    0.94
    ],
    "first_app": [
     "spotify",
@@ -2023,7 +2079,7 @@
    ],
    "first_browser_action": [
     "none",
-    0.72
+    0.74
    ],
    "first_volume_action": [
     "down",
@@ -2035,7 +2091,7 @@
    ],
    "first_volume_level": [
     "quiet",
-    0.83
+    0.82
    ],
    "first_display_action": [
     "none",
@@ -2043,7 +2099,7 @@
    ],
    "first_media_action": [
     "none",
-    0.85
+    0.84
    ],
    "first_timer_action": [
     "none",
@@ -2055,31 +2111,31 @@
    ],
    "second_target": [
     "volume",
-    0.84
+    0.87
    ],
    "second_app": [
     "spotify",
-    0.66
+    0.64
    ],
    "second_app_action": [
     "none",
-    0.99
+    0.98
    ],
    "second_browser_action": [
     "none",
-    0.91
+    0.89
    ],
    "second_volume_action": [
     "down",
-    0.83
+    0.82
    ],
    "second_volume_scope": [
     "spotify",
-    0.94
+    0.92
    ],
    "second_volume_level": [
     "quiet",
-    0.81
+    0.82
    ],
    "second_display_action": [
     "none",
@@ -2095,7 +2151,7 @@
    ],
    "second_system_action": [
     "none",
-    0.98
+    0.97
    ]
   }
  },
@@ -2107,7 +2163,7 @@
    ],
    "compound": [
     false,
-    0.91
+    0.9
    ],
    "target": [
     "volume",
@@ -2122,12 +2178,12 @@
     1.0
    ],
    "browser_action": [
-    "none",
-    0.25
+    "open_site",
+    0.26
    ],
    "volume_action": [
     "mute",
-    1.0
+    0.99
    ],
    "volume_scope": [
     "spotify",
@@ -2147,21 +2203,25 @@
    ],
    "timer_action": [
     "none",
-    0.93
+    0.91
    ],
    "system_action": [
     "none",
     0.97
    ],
+   "highlighted": [
+    "no",
+    1.0
+   ],
    "reach": [
     "simple",
-    0.58
+    0.64
    ]
   },
   "split": {
    "first_target": [
     "volume",
-    0.67
+    0.64
    ],
    "first_app": [
     "spotify",
@@ -2173,7 +2233,7 @@
    ],
    "first_browser_action": [
     "none",
-    0.31
+    0.33
    ],
    "first_volume_action": [
     "mute",
@@ -2193,7 +2253,7 @@
    ],
    "first_media_action": [
     "none",
-    0.76
+    0.77
    ],
    "first_timer_action": [
     "none",
@@ -2205,27 +2265,27 @@
    ],
    "second_target": [
     "volume",
-    0.56
+    0.52
    ],
    "second_app": [
     "spotify",
-    0.65
+    0.67
    ],
    "second_app_action": [
     "none",
-    0.98
+    0.99
    ],
    "second_browser_action": [
     "none",
-    0.68
+    0.66
    ],
    "second_volume_action": [
     "mute",
-    0.71
+    0.66
    ],
    "second_volume_scope": [
     "spotify",
-    0.94
+    0.96
    ],
    "second_volume_level": [
     "silent",
@@ -2237,7 +2297,7 @@
    ],
    "second_media_action": [
     "none",
-    0.8
+    0.77
    ],
    "second_timer_action": [
     "none",
@@ -2253,7 +2313,7 @@
   "one": {
    "category": [
     "mac_command",
-    0.92
+    0.93
    ],
    "compound": [
     false,
@@ -2269,11 +2329,11 @@
    ],
    "app_action": [
     "none",
-    1.0
+    0.99
    ],
    "browser_action": [
     "none",
-    0.94
+    0.92
    ],
    "volume_action": [
     "none",
@@ -2289,7 +2349,7 @@
    ],
    "display_action": [
     "dark_on",
-    0.85
+    0.89
    ],
    "media_action": [
     "none",
@@ -2297,10 +2357,14 @@
    ],
    "timer_action": [
     "none",
-    0.97
+    0.96
    ],
    "system_action": [
     "none",
+    1.0
+   ],
+   "highlighted": [
+    "no",
     1.0
    ],
    "reach": [
@@ -2331,15 +2395,15 @@
    ],
    "first_volume_scope": [
     "system",
-    0.9
+    0.92
    ],
    "first_volume_level": [
     "quiet",
-    0.44
+    0.34
    ],
    "first_display_action": [
     "dark_on",
-    0.97
+    0.99
    ],
    "first_media_action": [
     "none",
@@ -2375,15 +2439,15 @@
    ],
    "second_volume_scope": [
     "system",
-    0.88
+    0.9
    ],
    "second_volume_level": [
     "quiet",
-    0.39
+    0.34
    ],
    "second_display_action": [
     "dark_on",
-    0.61
+    0.57
    ],
    "second_media_action": [
     "none",
@@ -2395,7 +2459,7 @@
    ],
    "second_system_action": [
     "none",
-    1.0
+    0.98
    ]
   }
  },
@@ -2407,7 +2471,7 @@
    ],
    "compound": [
     false,
-    0.94
+    0.95
    ],
    "target": [
     "display",
@@ -2431,11 +2495,11 @@
    ],
    "volume_scope": [
     "system",
-    0.9
+    0.92
    ],
    "volume_level": [
     "quiet",
-    0.22
+    0.31
    ],
    "display_action": [
     "dark_off",
@@ -2447,10 +2511,14 @@
    ],
    "timer_action": [
     "none",
-    0.92
+    0.95
    ],
    "system_action": [
     "none",
+    1.0
+   ],
+   "highlighted": [
+    "no",
     1.0
    ],
    "reach": [
@@ -2485,7 +2553,7 @@
    ],
    "first_volume_level": [
     "quiet",
-    0.47
+    0.49
    ],
    "first_display_action": [
     "dark_off",
@@ -2529,11 +2597,11 @@
    ],
    "second_volume_level": [
     "quiet",
-    0.39
+    0.24
    ],
    "second_display_action": [
     "dark_off",
-    0.73
+    0.76
    ],
    "second_media_action": [
     "none",
@@ -2553,7 +2621,7 @@
   "one": {
    "category": [
     "mac_command",
-    0.48
+    0.45
    ],
    "compound": [
     false,
@@ -2569,7 +2637,7 @@
    ],
    "app_action": [
     "none",
-    0.41
+    0.47
    ],
    "browser_action": [
     "none",
@@ -2577,19 +2645,19 @@
    ],
    "volume_action": [
     "none",
-    0.66
+    0.7
    ],
    "volume_scope": [
     "system",
-    0.9
+    0.92
    ],
    "volume_level": [
     "medium",
-    0.76
+    0.79
    ],
    "display_action": [
     "none",
-    0.56
+    0.52
    ],
    "media_action": [
     "play",
@@ -2601,11 +2669,15 @@
    ],
    "system_action": [
     "none",
+    0.94
+   ],
+   "highlighted": [
+    "no",
     0.96
    ],
    "reach": [
     "simple",
-    0.98
+    1.0
    ]
   },
   "split": {
@@ -2619,27 +2691,27 @@
    ],
    "first_app_action": [
     "none",
-    0.87
+    0.89
    ],
    "first_browser_action": [
     "none",
-    0.91
+    0.94
    ],
    "first_volume_action": [
     "none",
-    0.88
+    0.82
    ],
    "first_volume_scope": [
     "system",
-    0.92
+    0.94
    ],
    "first_volume_level": [
     "medium",
-    0.64
+    0.66
    ],
    "first_display_action": [
     "none",
-    0.91
+    0.92
    ],
    "first_media_action": [
     "play",
@@ -2647,7 +2719,7 @@
    ],
    "first_timer_action": [
     "none",
-    0.84
+    0.85
    ],
    "first_system_action": [
     "none",
@@ -2663,7 +2735,7 @@
    ],
    "second_app_action": [
     "none",
-    0.75
+    0.81
    ],
    "second_browser_action": [
     "none",
@@ -2679,7 +2751,7 @@
    ],
    "second_volume_level": [
     "medium",
-    0.57
+    0.58
    ],
    "second_display_action": [
     "none",
@@ -2723,19 +2795,19 @@
    ],
    "browser_action": [
     "none",
-    0.97
+    0.98
    ],
    "volume_action": [
     "mute",
-    0.51
+    0.48
    ],
    "volume_scope": [
     "system",
-    0.74
+    0.76
    ],
    "volume_level": [
     "silent",
-    0.98
+    0.96
    ],
    "display_action": [
     "none",
@@ -2747,11 +2819,15 @@
    ],
    "timer_action": [
     "none",
-    0.83
+    0.88
    ],
    "system_action": [
     "none",
-    0.97
+    0.98
+   ],
+   "highlighted": [
+    "no",
+    1.0
    ],
    "reach": [
     "simple",
@@ -2777,7 +2853,7 @@
    ],
    "first_volume_action": [
     "none",
-    0.71
+    0.68
    ],
    "first_volume_scope": [
     "system",
@@ -2797,7 +2873,7 @@
    ],
    "first_timer_action": [
     "none",
-    0.97
+    0.95
    ],
    "first_system_action": [
     "none",
@@ -2821,15 +2897,15 @@
    ],
    "second_volume_action": [
     "none",
-    0.8
+    0.81
    ],
    "second_volume_scope": [
     "system",
-    0.86
+    0.8
    ],
    "second_volume_level": [
     "silent",
-    0.73
+    0.72
    ],
    "second_display_action": [
     "none",
@@ -2837,11 +2913,11 @@
    ],
    "second_media_action": [
     "pause",
-    0.7
+    0.71
    ],
    "second_timer_action": [
     "none",
-    0.97
+    0.96
    ],
    "second_system_action": [
     "none",
@@ -2865,7 +2941,7 @@
    ],
    "app": [
     "none",
-    0.99
+    1.0
    ],
    "app_action": [
     "none",
@@ -2873,23 +2949,23 @@
    ],
    "browser_action": [
     "none",
-    0.96
+    0.92
    ],
    "volume_action": [
     "none",
-    0.99
+    1.0
    ],
    "volume_scope": [
     "system",
-    0.84
+    0.8
    ],
    "volume_level": [
     "medium",
-    0.63
+    0.53
    ],
    "display_action": [
     "none",
-    0.88
+    0.91
    ],
    "media_action": [
     "next",
@@ -2903,6 +2979,10 @@
     "none",
     0.98
    ],
+   "highlighted": [
+    "no",
+    1.0
+   ],
    "reach": [
     "simple",
     0.98
@@ -2915,7 +2995,7 @@
    ],
    "first_app": [
     "none",
-    0.99
+    1.0
    ],
    "first_app_action": [
     "none",
@@ -2923,7 +3003,7 @@
    ],
    "first_browser_action": [
     "none",
-    0.96
+    0.97
    ],
    "first_volume_action": [
     "none",
@@ -2935,7 +3015,7 @@
    ],
    "first_volume_level": [
     "quiet",
-    0.48
+    0.51
    ],
    "first_display_action": [
     "none",
@@ -2947,7 +3027,7 @@
    ],
    "first_timer_action": [
     "none",
-    0.96
+    0.95
    ],
    "first_system_action": [
     "none",
@@ -2975,11 +3055,11 @@
    ],
    "second_volume_scope": [
     "system",
-    0.76
+    0.8
    ],
    "second_volume_level": [
     "quiet",
-    0.39
+    0.38
    ],
    "second_display_action": [
     "none",
@@ -2987,7 +3067,7 @@
    ],
    "second_media_action": [
     "next",
-    0.73
+    0.71
    ],
    "second_timer_action": [
     "none",
@@ -3007,7 +3087,7 @@
    ],
    "compound": [
     false,
-    0.9
+    0.91
    ],
    "target": [
     "media",
@@ -3015,7 +3095,7 @@
    ],
    "app": [
     "none",
-    1.0
+    0.99
    ],
    "app_action": [
     "none",
@@ -3031,11 +3111,11 @@
    ],
    "volume_scope": [
     "system",
-    0.34
+    0.46
    ],
    "volume_level": [
     "quiet",
-    0.37
+    0.31
    ],
    "display_action": [
     "none",
@@ -3052,6 +3132,10 @@
    "system_action": [
     "none",
     0.98
+   ],
+   "highlighted": [
+    "no",
+    1.0
    ],
    "reach": [
     "simple",
@@ -3081,11 +3165,11 @@
    ],
    "first_volume_scope": [
     "system",
-    0.36
+    0.46
    ],
    "first_volume_level": [
     "quiet",
-    0.24
+    0.19
    ],
    "first_display_action": [
     "none",
@@ -3093,11 +3177,11 @@
    ],
    "first_media_action": [
     "previous",
-    0.99
+    1.0
    ],
    "first_timer_action": [
     "none",
-    1.0
+    0.99
    ],
    "first_system_action": [
     "none",
@@ -3125,11 +3209,11 @@
    ],
    "second_volume_scope": [
     "system",
-    0.64
+    0.74
    ],
    "second_volume_level": [
     "quiet",
-    0.2
+    0.22
    ],
    "second_display_action": [
     "none",
@@ -3137,7 +3221,7 @@
    ],
    "second_media_action": [
     "previous",
-    0.64
+    0.56
    ],
    "second_timer_action": [
     "none",
@@ -3177,7 +3261,7 @@
    ],
    "volume_action": [
     "none",
-    0.98
+    0.99
    ],
    "volume_scope": [
     "system",
@@ -3185,7 +3269,7 @@
    ],
    "volume_level": [
     "quiet",
-    0.4
+    0.44
    ],
    "display_action": [
     "none",
@@ -3201,7 +3285,165 @@
    ],
    "system_action": [
     "none",
+    0.96
+   ],
+   "highlighted": [
+    "no",
+    1.0
+   ],
+   "reach": [
+    "simple",
+    1.0
+   ]
+  },
+  "split": {
+   "first_target": [
+    "timer",
+    1.0
+   ],
+   "first_app": [
+    "none",
+    1.0
+   ],
+   "first_app_action": [
+    "none",
+    0.77
+   ],
+   "first_browser_action": [
+    "none",
+    0.94
+   ],
+   "first_volume_action": [
+    "none",
+    1.0
+   ],
+   "first_volume_scope": [
+    "system",
+    0.98
+   ],
+   "first_volume_level": [
+    "quiet",
+    0.3
+   ],
+   "first_display_action": [
+    "none",
+    1.0
+   ],
+   "first_media_action": [
+    "none",
+    1.0
+   ],
+   "first_timer_action": [
+    "set",
+    1.0
+   ],
+   "first_system_action": [
+    "none",
+    0.97
+   ],
+   "second_target": [
+    "timer",
+    1.0
+   ],
+   "second_app": [
+    "none",
+    1.0
+   ],
+   "second_app_action": [
+    "none",
+    0.9
+   ],
+   "second_browser_action": [
+    "none",
+    0.98
+   ],
+   "second_volume_action": [
+    "none",
+    1.0
+   ],
+   "second_volume_scope": [
+    "system",
+    0.98
+   ],
+   "second_volume_level": [
+    "quiet",
+    0.29
+   ],
+   "second_display_action": [
+    "none",
+    1.0
+   ],
+   "second_media_action": [
+    "none",
+    1.0
+   ],
+   "second_timer_action": [
+    "set",
+    0.63
+   ],
+   "second_system_action": [
+    "none",
+    0.98
+   ]
+  }
+ },
+ "set a timer for two and a half hours": {
+  "one": {
+   "category": [
+    "mac_command",
+    1.0
+   ],
+   "compound": [
+    false,
+    0.92
+   ],
+   "target": [
+    "timer",
+    1.0
+   ],
+   "app": [
+    "none",
+    1.0
+   ],
+   "app_action": [
+    "none",
+    0.71
+   ],
+   "browser_action": [
+    "none",
+    0.96
+   ],
+   "volume_action": [
+    "none",
+    0.95
+   ],
+   "volume_scope": [
+    "system",
+    0.98
+   ],
+   "volume_level": [
+    "quiet",
+    0.37
+   ],
+   "display_action": [
+    "none",
+    0.99
+   ],
+   "media_action": [
+    "none",
     0.91
+   ],
+   "timer_action": [
+    "set",
+    1.0
+   ],
+   "system_action": [
+    "none",
+    0.79
+   ],
+   "highlighted": [
+    "no",
+    1.0
    ],
    "reach": [
     "simple",
@@ -3223,7 +3465,7 @@
    ],
    "first_browser_action": [
     "none",
-    0.94
+    0.92
    ],
    "first_volume_action": [
     "none",
@@ -3231,162 +3473,12 @@
    ],
    "first_volume_scope": [
     "system",
-    1.0
+    0.98
    ],
    "first_volume_level": [
-    "quiet",
-    0.23
-   ],
-   "first_display_action": [
-    "none",
-    1.0
-   ],
-   "first_media_action": [
-    "none",
-    0.99
-   ],
-   "first_timer_action": [
-    "set",
-    1.0
-   ],
-   "first_system_action": [
-    "none",
-    0.98
-   ],
-   "second_target": [
-    "timer",
-    1.0
-   ],
-   "second_app": [
-    "none",
-    1.0
-   ],
-   "second_app_action": [
-    "none",
-    0.9
-   ],
-   "second_browser_action": [
-    "none",
-    0.98
-   ],
-   "second_volume_action": [
-    "none",
-    1.0
-   ],
-   "second_volume_scope": [
-    "system",
-    0.98
-   ],
-   "second_volume_level": [
     "quiet",
     0.2
    ],
-   "second_display_action": [
-    "none",
-    1.0
-   ],
-   "second_media_action": [
-    "none",
-    1.0
-   ],
-   "second_timer_action": [
-    "set",
-    0.64
-   ],
-   "second_system_action": [
-    "none",
-    0.97
-   ]
-  }
- },
- "set a timer for two and a half hours": {
-  "one": {
-   "category": [
-    "mac_command",
-    1.0
-   ],
-   "compound": [
-    false,
-    0.9299999999999999
-   ],
-   "target": [
-    "timer",
-    1.0
-   ],
-   "app": [
-    "none",
-    1.0
-   ],
-   "app_action": [
-    "none",
-    0.69
-   ],
-   "browser_action": [
-    "none",
-    0.94
-   ],
-   "volume_action": [
-    "none",
-    0.95
-   ],
-   "volume_scope": [
-    "system",
-    0.96
-   ],
-   "volume_level": [
-    "quiet",
-    0.33
-   ],
-   "display_action": [
-    "none",
-    1.0
-   ],
-   "media_action": [
-    "none",
-    0.9
-   ],
-   "timer_action": [
-    "set",
-    1.0
-   ],
-   "system_action": [
-    "none",
-    0.85
-   ],
-   "reach": [
-    "simple",
-    1.0
-   ]
-  },
-  "split": {
-   "first_target": [
-    "timer",
-    1.0
-   ],
-   "first_app": [
-    "none",
-    1.0
-   ],
-   "first_app_action": [
-    "none",
-    0.8
-   ],
-   "first_browser_action": [
-    "none",
-    0.94
-   ],
-   "first_volume_action": [
-    "none",
-    1.0
-   ],
-   "first_volume_scope": [
-    "system",
-    0.98
-   ],
-   "first_volume_level": [
-    "quiet",
-    0.17
-   ],
    "first_display_action": [
     "none",
     1.0
@@ -3413,11 +3505,11 @@
    ],
    "second_app_action": [
     "none",
-    0.9
+    0.92
    ],
    "second_browser_action": [
     "none",
-    0.98
+    1.0
    ],
    "second_volume_action": [
     "none",
@@ -3429,7 +3521,7 @@
    ],
    "second_volume_level": [
     "quiet",
-    0.21
+    0.31
    ],
    "second_display_action": [
     "none",
@@ -3457,7 +3549,7 @@
    ],
    "compound": [
     false,
-    0.87
+    0.86
    ],
    "target": [
     "timer",
@@ -3481,11 +3573,11 @@
    ],
    "volume_scope": [
     "system",
-    0.98
+    1.0
    ],
    "volume_level": [
     "medium",
-    0.77
+    0.71
    ],
    "display_action": [
     "none",
@@ -3493,7 +3585,7 @@
    ],
    "media_action": [
     "none",
-    0.91
+    0.92
    ],
    "timer_action": [
     "set",
@@ -3501,11 +3593,15 @@
    ],
    "system_action": [
     "none",
-    0.97
+    0.96
+   ],
+   "highlighted": [
+    "no",
+    1.0
    ],
    "reach": [
     "simple",
-    0.96
+    0.94
    ]
   },
   "split": {
@@ -3535,7 +3631,7 @@
    ],
    "first_volume_level": [
     "quiet",
-    0.34
+    0.36
    ],
    "first_display_action": [
     "none",
@@ -3551,7 +3647,7 @@
    ],
    "first_system_action": [
     "none",
-    0.98
+    0.97
    ],
    "second_target": [
     "timer",
@@ -3563,7 +3659,7 @@
    ],
    "second_app_action": [
     "none",
-    0.87
+    0.84
    ],
    "second_browser_action": [
     "none",
@@ -3579,7 +3675,7 @@
    ],
    "second_volume_level": [
     "quiet",
-    0.37
+    0.38
    ],
    "second_display_action": [
     "none",
@@ -3587,11 +3683,11 @@
    ],
    "second_media_action": [
     "none",
-    0.99
+    0.98
    ],
    "second_timer_action": [
     "set",
-    0.71
+    0.72
    ],
    "second_system_action": [
     "none",
@@ -3603,7 +3699,7 @@
   "one": {
    "category": [
     "information_request",
-    0.75
+    0.76
    ],
    "compound": [
     false,
@@ -3627,7 +3723,7 @@
    ],
    "volume_action": [
     "none",
-    0.9
+    0.94
    ],
    "volume_scope": [
     "system",
@@ -3635,11 +3731,11 @@
    ],
    "volume_level": [
     "quiet",
-    0.19
+    0.28
    ],
    "display_action": [
     "none",
-    0.75
+    0.8
    ],
    "media_action": [
     "none",
@@ -3651,7 +3747,11 @@
    ],
    "system_action": [
     "none",
-    0.85
+    0.86
+   ],
+   "highlighted": [
+    "no",
+    0.98
    ],
    "reach": [
     "simple",
@@ -3681,15 +3781,15 @@
    ],
    "first_volume_scope": [
     "system",
-    0.9
+    0.92
    ],
    "first_volume_level": [
     "quiet",
-    0.22
+    0.23
    ],
    "first_display_action": [
     "none",
-    0.97
+    0.99
    ],
    "first_media_action": [
     "none",
@@ -3701,7 +3801,7 @@
    ],
    "first_system_action": [
     "none",
-    0.98
+    0.97
    ],
    "second_target": [
     "timer",
@@ -3717,11 +3817,11 @@
    ],
    "second_browser_action": [
     "none",
-    1.0
+    0.98
    ],
    "second_volume_action": [
     "none",
-    0.99
+    1.0
    ],
    "second_volume_scope": [
     "system",
@@ -3729,7 +3829,7 @@
    ],
    "second_volume_level": [
     "quiet",
-    0.22
+    0.31
    ],
    "second_display_action": [
     "none",
@@ -3737,7 +3837,7 @@
    ],
    "second_media_action": [
     "none",
-    0.98
+    1.0
    ],
    "second_timer_action": [
     "check",
@@ -3745,7 +3845,7 @@
    ],
    "second_system_action": [
     "none",
-    0.98
+    0.97
    ]
   }
  },
@@ -3757,7 +3857,7 @@
    ],
    "compound": [
     false,
-    0.95
+    0.94
    ],
    "target": [
     "timer",
@@ -3785,7 +3885,7 @@
    ],
    "volume_level": [
     "quiet",
-    0.55
+    0.57
    ],
    "display_action": [
     "none",
@@ -3801,11 +3901,15 @@
    ],
    "system_action": [
     "none",
-    0.98
+    0.96
+   ],
+   "highlighted": [
+    "no",
+    1.0
    ],
    "reach": [
     "simple",
-    0.98
+    1.0
    ]
   },
   "split": {
@@ -3835,7 +3939,7 @@
    ],
    "first_volume_level": [
     "quiet",
-    0.35
+    0.44
    ],
    "first_display_action": [
     "none",
@@ -3879,7 +3983,7 @@
    ],
    "second_volume_level": [
     "quiet",
-    0.36
+    0.42
    ],
    "second_display_action": [
     "none",
@@ -3891,7 +3995,7 @@
    ],
    "second_timer_action": [
     "cancel",
-    0.91
+    0.93
    ],
    "second_system_action": [
     "none",
@@ -3907,7 +4011,7 @@
    ],
    "compound": [
     false,
-    0.9
+    0.89
    ],
    "target": [
     "timer",
@@ -3927,15 +4031,15 @@
    ],
    "volume_action": [
     "none",
-    0.96
+    0.98
    ],
    "volume_scope": [
     "system",
-    0.96
+    0.98
    ],
    "volume_level": [
     "quiet",
-    0.46
+    0.41
    ],
    "display_action": [
     "none",
@@ -3943,7 +4047,7 @@
    ],
    "media_action": [
     "none",
-    0.92
+    0.9
    ],
    "timer_action": [
     "cancel",
@@ -3953,9 +4057,13 @@
     "none",
     0.96
    ],
+   "highlighted": [
+    "no",
+    1.0
+   ],
    "reach": [
     "simple",
-    0.96
+    0.98
    ]
   },
   "split": {
@@ -3985,7 +4093,7 @@
    ],
    "first_volume_level": [
     "quiet",
-    0.33
+    0.36
    ],
    "first_display_action": [
     "none",
@@ -4029,7 +4137,7 @@
    ],
    "second_volume_level": [
     "quiet",
-    0.35
+    0.42
    ],
    "second_display_action": [
     "none",
@@ -4037,11 +4145,11 @@
    ],
    "second_media_action": [
     "none",
-    0.99
+    1.0
    ],
    "second_timer_action": [
     "cancel",
-    0.71
+    0.73
    ],
    "second_system_action": [
     "none",
@@ -4057,7 +4165,7 @@
    ],
    "compound": [
     false,
-    0.94
+    0.95
    ],
    "target": [
     "system",
@@ -4084,16 +4192,16 @@
     0.98
    ],
    "volume_level": [
-    "quiet",
-    0.56
+    "silent",
+    0.59
    ],
    "display_action": [
     "none",
-    0.96
+    0.97
    ],
    "media_action": [
     "none",
-    0.51
+    0.54
    ],
    "timer_action": [
     "none",
@@ -4101,6 +4209,10 @@
    ],
    "system_action": [
     "lock",
+    1.0
+   ],
+   "highlighted": [
+    "no",
     1.0
    ],
    "reach": [
@@ -4111,7 +4223,7 @@
   "split": {
    "first_target": [
     "system",
-    0.99
+    0.98
    ],
    "first_app": [
     "none",
@@ -4119,7 +4231,7 @@
    ],
    "first_app_action": [
     "none",
-    0.46
+    0.48
    ],
    "first_browser_action": [
     "none",
@@ -4127,7 +4239,7 @@
    ],
    "first_volume_action": [
     "none",
-    0.99
+    1.0
    ],
    "first_volume_scope": [
     "system",
@@ -4135,7 +4247,7 @@
    ],
    "first_volume_level": [
     "quiet",
-    0.23
+    0.25
    ],
    "first_display_action": [
     "none",
@@ -4143,7 +4255,7 @@
    ],
    "first_media_action": [
     "none",
-    0.85
+    0.87
    ],
    "first_timer_action": [
     "none",
@@ -4155,7 +4267,7 @@
    ],
    "second_target": [
     "system",
-    0.88
+    0.89
    ],
    "second_app": [
     "none",
@@ -4179,7 +4291,7 @@
    ],
    "second_volume_level": [
     "quiet",
-    0.16
+    0.17
    ],
    "second_display_action": [
     "none",
@@ -4187,7 +4299,7 @@
    ],
    "second_media_action": [
     "none",
-    0.96
+    0.95
    ],
    "second_timer_action": [
     "none",
@@ -4195,7 +4307,7 @@
    ],
    "second_system_action": [
     "lock",
-    0.62
+    0.66
    ]
   }
  },
@@ -4219,7 +4331,7 @@
    ],
    "app_action": [
     "none",
-    0.82
+    0.83
    ],
    "browser_action": [
     "none",
@@ -4227,7 +4339,7 @@
    ],
    "volume_action": [
     "none",
-    0.88
+    0.92
    ],
    "volume_scope": [
     "system",
@@ -4235,22 +4347,26 @@
    ],
    "volume_level": [
     "silent",
-    0.79
+    0.82
    ],
    "display_action": [
     "none",
-    0.96
+    0.93
    ],
    "media_action": [
     "pause",
-    0.84
+    0.87
    ],
    "timer_action": [
     "none",
-    0.69
+    0.73
    ],
    "system_action": [
     "sleep",
+    1.0
+   ],
+   "highlighted": [
+    "no",
     1.0
    ],
    "reach": [
@@ -4277,15 +4393,15 @@
    ],
    "first_volume_action": [
     "none",
-    0.98
+    0.96
    ],
    "first_volume_scope": [
     "system",
     1.0
    ],
    "first_volume_level": [
-    "quiet",
-    0.56
+    "silent",
+    0.57
    ],
    "first_display_action": [
     "none",
@@ -4293,7 +4409,7 @@
    ],
    "first_media_action": [
     "pause",
-    0.65
+    0.68
    ],
    "first_timer_action": [
     "none",
@@ -4321,7 +4437,7 @@
    ],
    "second_volume_action": [
     "none",
-    0.98
+    0.96
    ],
    "second_volume_scope": [
     "system",
@@ -4333,15 +4449,15 @@
    ],
    "second_display_action": [
     "none",
-    1.0
+    0.99
    ],
    "second_media_action": [
     "none",
-    0.5
+    0.51
    ],
    "second_timer_action": [
     "none",
-    0.96
+    0.97
    ],
    "second_system_action": [
     "sleep",
@@ -4353,7 +4469,7 @@
   "one": {
    "category": [
     "mac_command",
-    0.99
+    1.0
    ],
    "compound": [
     true,
@@ -4373,7 +4489,7 @@
    ],
    "browser_action": [
     "none",
-    0.55
+    0.42
    ],
    "volume_action": [
     "down",
@@ -4393,15 +4509,19 @@
    ],
    "media_action": [
     "none",
-    0.56
+    0.51
    ],
    "timer_action": [
     "none",
-    0.95
+    0.96
    ],
    "system_action": [
     "none",
-    0.97
+    0.98
+   ],
+   "highlighted": [
+    "no",
+    1.0
    ],
    "reach": [
     "simple",
@@ -4411,7 +4531,7 @@
   "split": {
    "first_target": [
     "app",
-    0.99
+    0.98
    ],
    "first_app": [
     "spotify",
@@ -4423,19 +4543,19 @@
    ],
    "first_browser_action": [
     "open_site",
-    0.3
+    0.25
    ],
    "first_volume_action": [
     "none",
-    0.82
+    0.83
    ],
    "first_volume_scope": [
     "spotify",
-    0.9
+    0.92
    ],
    "first_volume_level": [
     "quiet",
-    0.68
+    0.75
    ],
    "first_display_action": [
     "none",
@@ -4443,11 +4563,11 @@
    ],
    "first_media_action": [
     "none",
-    0.87
+    0.9
    ],
    "first_timer_action": [
     "none",
-    0.99
+    1.0
    ],
    "first_system_action": [
     "none",
@@ -4459,7 +4579,7 @@
    ],
    "second_app": [
     "none",
-    0.96
+    0.97
    ],
    "second_app_action": [
     "none",
@@ -4475,11 +4595,11 @@
    ],
    "second_volume_scope": [
     "spotify",
-    0.58
+    0.64
    ],
    "second_volume_level": [
     "quiet",
-    0.94
+    0.95
    ],
    "second_display_action": [
     "none",
@@ -4487,7 +4607,7 @@
    ],
    "second_media_action": [
     "none",
-    0.9
+    0.87
    ],
    "second_timer_action": [
     "none",
@@ -4495,7 +4615,7 @@
    ],
    "second_system_action": [
     "none",
-    1.0
+    0.98
    ]
   }
  },
@@ -4511,7 +4631,7 @@
    ],
    "target": [
     "display",
-    0.49
+    0.58
    ],
    "app": [
     "none",
@@ -4519,7 +4639,7 @@
    ],
    "app_action": [
     "none",
-    0.99
+    0.98
    ],
    "browser_action": [
     "none",
@@ -4527,11 +4647,11 @@
    ],
    "volume_action": [
     "mute",
-    0.54
+    0.45
    ],
    "volume_scope": [
     "system",
-    0.74
+    0.72
    ],
    "volume_level": [
     "silent",
@@ -4547,11 +4667,15 @@
    ],
    "timer_action": [
     "none",
-    0.96
+    0.93
    ],
    "system_action": [
     "none",
     0.97
+   ],
+   "highlighted": [
+    "no",
+    1.0
    ],
    "reach": [
     "simple",
@@ -4569,7 +4693,7 @@
    ],
    "first_app_action": [
     "none",
-    0.99
+    1.0
    ],
    "first_browser_action": [
     "none",
@@ -4577,7 +4701,7 @@
    ],
    "first_volume_action": [
     "mute",
-    0.45
+    0.33
    ],
    "first_volume_scope": [
     "system",
@@ -4585,11 +4709,11 @@
    ],
    "first_volume_level": [
     "silent",
-    0.96
+    0.94
    ],
    "first_display_action": [
     "none",
-    0.97
+    0.96
    ],
    "first_media_action": [
     "pause",
@@ -4597,11 +4721,11 @@
    ],
    "first_timer_action": [
     "none",
-    0.95
+    0.93
    ],
    "first_system_action": [
     "none",
-    0.97
+    0.98
    ],
    "second_target": [
     "display",
@@ -4629,11 +4753,11 @@
    ],
    "second_volume_level": [
     "quiet",
-    0.33
+    0.26
    ],
    "second_display_action": [
     "dark_on",
-    0.99
+    1.0
    ],
    "second_media_action": [
     "none",
@@ -4645,7 +4769,7 @@
    ],
    "second_system_action": [
     "none",
-    1.0
+    0.98
    ]
   }
  },
@@ -4669,27 +4793,27 @@
    ],
    "app_action": [
     "none",
-    0.98
+    0.96
    ],
    "browser_action": [
     "none",
-    0.43
+    0.48
    ],
    "volume_action": [
     "none",
-    0.83
+    0.88
    ],
    "volume_scope": [
     "system",
-    0.9
+    0.86
    ],
    "volume_level": [
     "medium",
-    0.81
+    0.82
    ],
    "display_action": [
     "none",
-    0.96
+    0.95
    ],
    "media_action": [
     "play",
@@ -4697,10 +4821,14 @@
    ],
    "timer_action": [
     "none",
-    0.97
+    0.99
    ],
    "system_action": [
     "none",
+    1.0
+   ],
+   "highlighted": [
+    "no",
     1.0
    ],
    "reach": [
@@ -4719,7 +4847,7 @@
    ],
    "first_app_action": [
     "none",
-    0.96
+    0.98
    ],
    "first_browser_action": [
     "none",
@@ -4727,11 +4855,11 @@
    ],
    "first_volume_action": [
     "none",
-    0.92
+    0.9
    ],
    "first_volume_scope": [
     "system",
-    0.68
+    0.64
    ],
    "first_volume_level": [
     "medium",
@@ -4767,7 +4895,7 @@
    ],
    "second_browser_action": [
     "none",
-    0.89
+    0.88
    ],
    "second_volume_action": [
     "none",
@@ -4779,7 +4907,7 @@
    ],
    "second_volume_level": [
     "quiet",
-    0.52
+    0.48
    ],
    "second_display_action": [
     "none",
@@ -4787,7 +4915,7 @@
    ],
    "second_media_action": [
     "play",
-    0.42
+    0.37
    ],
    "second_timer_action": [
     "none",
@@ -4807,7 +4935,7 @@
    ],
    "compound": [
     false,
-    0.87
+    0.88
    ],
    "target": [
     "media",
@@ -4819,7 +4947,7 @@
    ],
    "app_action": [
     "none",
-    0.83
+    0.84
    ],
    "browser_action": [
     "open_site",
@@ -4831,15 +4959,15 @@
    ],
    "volume_scope": [
     "spotify",
-    0.44
+    0.56
    ],
    "volume_level": [
     "medium",
-    0.82
+    0.85
    ],
    "display_action": [
     "none",
-    0.99
+    0.97
    ],
    "media_action": [
     "play",
@@ -4851,6 +4979,10 @@
    ],
    "system_action": [
     "none",
+    1.0
+   ],
+   "highlighted": [
+    "no",
     1.0
    ],
    "reach": [
@@ -4869,7 +5001,7 @@
    ],
    "first_app_action": [
     "none",
-    0.84
+    0.81
    ],
    "first_browser_action": [
     "open_site",
@@ -4881,11 +5013,11 @@
    ],
    "first_volume_scope": [
     "spotify",
-    0.84
+    0.82
    ],
    "first_volume_level": [
     "quiet",
-    0.52
+    0.47
    ],
    "first_display_action": [
     "none",
@@ -4905,19 +5037,19 @@
    ],
    "second_target": [
     "media",
-    0.84
+    0.87
    ],
    "second_app": [
     "spotify",
-    0.84
+    0.83
    ],
    "second_app_action": [
     "none",
-    0.92
+    0.9
    ],
    "second_browser_action": [
     "open_site",
-    0.4
+    0.44
    ],
    "second_volume_action": [
     "none",
@@ -4925,11 +5057,11 @@
    ],
    "second_volume_scope": [
     "spotify",
-    0.72
+    0.78
    ],
    "second_volume_level": [
     "quiet",
-    0.33
+    0.36
    ],
    "second_display_action": [
     "none",
@@ -4937,7 +5069,7 @@
    ],
    "second_media_action": [
     "play",
-    0.68
+    0.65
    ],
    "second_timer_action": [
     "none",
@@ -4973,15 +5105,15 @@
    ],
    "browser_action": [
     "none",
-    0.6
+    0.43
    ],
    "volume_action": [
     "none",
-    0.69
+    0.72
    ],
    "volume_scope": [
     "system",
-    0.98
+    0.96
    ],
    "volume_level": [
     "medium",
@@ -4989,11 +5121,11 @@
    ],
    "display_action": [
     "none",
-    0.87
+    0.89
    ],
    "media_action": [
     "play",
-    0.98
+    0.99
    ],
    "timer_action": [
     "none",
@@ -5002,6 +5134,10 @@
    "system_action": [
     "none",
     0.98
+   ],
+   "highlighted": [
+    "no",
+    1.0
    ],
    "reach": [
     "inside",
@@ -5019,23 +5155,23 @@
    ],
    "first_app_action": [
     "none",
-    0.94
+    0.95
    ],
    "first_browser_action": [
     "none",
-    0.74
+    0.76
    ],
    "first_volume_action": [
     "none",
-    0.89
+    0.88
    ],
    "first_volume_scope": [
     "system",
-    0.86
+    0.9
    ],
    "first_volume_level": [
     "medium",
-    0.72
+    0.77
    ],
    "first_display_action": [
     "none",
@@ -5067,11 +5203,11 @@
    ],
    "second_browser_action": [
     "none",
-    0.89
+    0.92
    ],
    "second_volume_action": [
     "none",
-    0.95
+    0.96
    ],
    "second_volume_scope": [
     "system",
@@ -5079,7 +5215,7 @@
    ],
    "second_volume_level": [
     "medium",
-    0.68
+    0.72
    ],
    "second_display_action": [
     "none",
@@ -5087,7 +5223,7 @@
    ],
    "second_media_action": [
     "play",
-    0.65
+    0.59
    ],
    "second_timer_action": [
     "none",
@@ -5103,23 +5239,23 @@
   "one": {
    "category": [
     "mac_command",
-    0.85
+    0.87
    ],
    "compound": [
     false,
-    0.94
+    0.95
    ],
    "target": [
     "app",
-    0.59
+    0.57
    ],
    "app": [
     "none",
-    0.85
+    0.86
    ],
    "app_action": [
     "none",
-    0.96
+    0.95
    ],
    "browser_action": [
     "none",
@@ -5127,7 +5263,7 @@
    ],
    "volume_action": [
     "none",
-    0.92
+    0.93
    ],
    "volume_scope": [
     "system",
@@ -5135,11 +5271,11 @@
    ],
    "volume_level": [
     "quiet",
-    0.24
+    0.27
    ],
    "display_action": [
     "none",
-    0.89
+    0.88
    ],
    "media_action": [
     "none",
@@ -5147,11 +5283,15 @@
    ],
    "timer_action": [
     "none",
-    0.93
+    0.92
    ],
    "system_action": [
     "none",
     0.98
+   ],
+   "highlighted": [
+    "no",
+    1.0
    ],
    "reach": [
     "inside",
@@ -5169,7 +5309,7 @@
    ],
    "first_app_action": [
     "none",
-    0.99
+    0.98
    ],
    "first_browser_action": [
     "none",
@@ -5185,7 +5325,7 @@
    ],
    "first_volume_level": [
     "quiet",
-    0.17
+    0.21
    ],
    "first_display_action": [
     "none",
@@ -5205,11 +5345,11 @@
    ],
    "second_target": [
     "app",
-    0.54
+    0.57
    ],
    "second_app": [
     "none",
-    0.93
+    0.89
    ],
    "second_app_action": [
     "none",
@@ -5221,7 +5361,7 @@
    ],
    "second_volume_action": [
     "none",
-    0.99
+    1.0
    ],
    "second_volume_scope": [
     "system",
@@ -5229,7 +5369,7 @@
    ],
    "second_volume_level": [
     "quiet",
-    0.22
+    0.23
    ],
    "second_display_action": [
     "none",
@@ -5253,11 +5393,11 @@
   "one": {
    "category": [
     "mac_command",
-    0.93
+    0.95
    ],
    "compound": [
     false,
-    0.92
+    0.9299999999999999
    ],
    "target": [
     "app",
@@ -5269,15 +5409,15 @@
    ],
    "app_action": [
     "none",
-    0.86
+    0.8
    ],
    "browser_action": [
     "none",
-    0.56
+    0.62
    ],
    "volume_action": [
     "none",
-    0.98
+    1.0
    ],
    "volume_scope": [
     "system",
@@ -5285,7 +5425,7 @@
    ],
    "volume_level": [
     "quiet",
-    0.18
+    0.25
    ],
    "display_action": [
     "none",
@@ -5297,10 +5437,14 @@
    ],
    "timer_action": [
     "none",
-    0.99
+    0.97
    ],
    "system_action": [
     "none",
+    1.0
+   ],
+   "highlighted": [
+    "no",
     1.0
    ],
    "reach": [
@@ -5315,7 +5459,7 @@
    ],
    "first_app": [
     "none",
-    0.99
+    1.0
    ],
    "first_app_action": [
     "none",
@@ -5323,11 +5467,11 @@
    ],
    "first_browser_action": [
     "none",
-    0.61
+    0.7
    ],
    "first_volume_action": [
     "none",
-    1.0
+    0.99
    ],
    "first_volume_scope": [
     "system",
@@ -5335,7 +5479,7 @@
    ],
    "first_volume_level": [
     "quiet",
-    0.17
+    0.19
    ],
    "first_display_action": [
     "none",
@@ -5355,7 +5499,7 @@
    ],
    "second_target": [
     "app",
-    0.98
+    0.96
    ],
    "second_app": [
     "none",
@@ -5363,11 +5507,11 @@
    ],
    "second_app_action": [
     "none",
-    0.9
+    0.88
    ],
    "second_browser_action": [
     "none",
-    0.82
+    0.83
    ],
    "second_volume_action": [
     "none",
@@ -5391,7 +5535,7 @@
    ],
    "second_timer_action": [
     "none",
-    1.0
+    0.99
    ],
    "second_system_action": [
     "none",
@@ -5411,23 +5555,23 @@
    ],
    "target": [
     "browser",
-    0.64
+    0.7
    ],
    "app": [
     "none",
-    0.96
+    0.94
    ],
    "app_action": [
     "none",
-    0.8
+    0.78
    ],
    "browser_action": [
     "open_site",
-    0.72
+    0.7
    ],
    "volume_action": [
     "none",
-    0.95
+    0.94
    ],
    "volume_scope": [
     "system",
@@ -5435,15 +5579,15 @@
    ],
    "volume_level": [
     "quiet",
-    0.51
+    0.44
    ],
    "display_action": [
     "none",
-    0.93
+    0.95
    ],
    "media_action": [
     "none",
-    0.84
+    0.82
    ],
    "timer_action": [
     "none",
@@ -5451,7 +5595,11 @@
    ],
    "system_action": [
     "none",
-    1.0
+    0.97
+   ],
+   "highlighted": [
+    "no",
+    0.98
    ],
    "reach": [
     "inside",
@@ -5460,16 +5608,16 @@
   },
   "split": {
    "first_target": [
-    "app",
-    0.44
+    "browser",
+    0.49
    ],
    "first_app": [
     "none",
-    0.94
+    0.95
    ],
    "first_app_action": [
     "none",
-    0.39
+    0.47
    ],
    "first_browser_action": [
     "open_site",
@@ -5485,15 +5633,15 @@
    ],
    "first_volume_level": [
     "quiet",
-    0.31
+    0.3
    ],
    "first_display_action": [
     "none",
-    1.0
+    0.99
    ],
    "first_media_action": [
     "none",
-    0.84
+    0.87
    ],
    "first_timer_action": [
     "none",
@@ -5504,20 +5652,20 @@
     1.0
    ],
    "second_target": [
-    "browser",
-    0.43
+    "app",
+    0.4
    ],
    "second_app": [
     "none",
-    0.99
+    0.98
    ],
    "second_app_action": [
     "none",
-    0.82
+    0.84
    ],
    "second_browser_action": [
     "open_site",
-    0.31
+    0.26
    ],
    "second_volume_action": [
     "none",
@@ -5529,7 +5677,7 @@
    ],
    "second_volume_level": [
     "quiet",
-    0.23
+    0.27
    ],
    "second_display_action": [
     "none",
@@ -5537,11 +5685,11 @@
    ],
    "second_media_action": [
     "none",
-    0.92
+    0.95
    ],
    "second_timer_action": [
     "none",
-    0.99
+    1.0
    ],
    "second_system_action": [
     "none",
@@ -5560,8 +5708,8 @@
     0.95
    ],
    "target": [
-    "app",
-    0.38
+    "browser",
+    0.39
    ],
    "app": [
     "none",
@@ -5585,15 +5733,15 @@
    ],
    "volume_level": [
     "quiet",
-    0.28
+    0.24
    ],
    "display_action": [
     "none",
-    0.88
+    0.89
    ],
    "media_action": [
     "none",
-    0.96
+    0.98
    ],
    "timer_action": [
     "none",
@@ -5603,15 +5751,19 @@
     "none",
     1.0
    ],
+   "highlighted": [
+    "no",
+    1.0
+   ],
    "reach": [
     "simple",
-    0.96
+    0.94
    ]
   },
   "split": {
    "first_target": [
     "app",
-    0.35
+    0.34
    ],
    "first_app": [
     "none",
@@ -5619,7 +5771,7 @@
    ],
    "first_app_action": [
     "none",
-    0.99
+    1.0
    ],
    "first_browser_action": [
     "none",
@@ -5635,7 +5787,7 @@
    ],
    "first_volume_level": [
     "quiet",
-    0.18
+    0.19
    ],
    "first_display_action": [
     "none",
@@ -5655,7 +5807,7 @@
    ],
    "second_target": [
     "browser",
-    0.19
+    0.18
    ],
    "second_app": [
     "none",
@@ -5679,7 +5831,7 @@
    ],
    "second_volume_level": [
     "quiet",
-    0.24
+    0.23
    ],
    "second_display_action": [
     "none",
@@ -5711,7 +5863,7 @@
    ],
    "target": [
     "browser",
-    0.39
+    0.46
    ],
    "app": [
     "none",
@@ -5719,15 +5871,15 @@
    ],
    "app_action": [
     "none",
-    0.98
+    0.99
    ],
    "browser_action": [
     "none",
-    0.88
+    0.85
    ],
    "volume_action": [
     "none",
-    0.9
+    0.92
    ],
    "volume_scope": [
     "system",
@@ -5735,33 +5887,37 @@
    ],
    "volume_level": [
     "quiet",
-    0.35
+    0.38
    ],
    "display_action": [
     "none",
-    0.89
+    0.91
    ],
    "media_action": [
     "none",
-    0.96
+    0.94
    ],
    "timer_action": [
     "none",
-    1.0
+    0.99
    ],
    "system_action": [
     "none",
     1.0
    ],
+   "highlighted": [
+    "no",
+    1.0
+   ],
    "reach": [
     "simple",
-    0.64
+    0.66
    ]
   },
   "split": {
    "first_target": [
     "browser",
-    0.66
+    0.67
    ],
    "first_app": [
     "none",
@@ -5773,11 +5929,11 @@
    ],
    "first_browser_action": [
     "none",
-    0.96
+    0.92
    ],
    "first_volume_action": [
     "none",
-    0.99
+    1.0
    ],
    "first_volume_scope": [
     "system",
@@ -5785,7 +5941,7 @@
    ],
    "first_volume_level": [
     "quiet",
-    0.4
+    0.44
    ],
    "first_display_action": [
     "none",
@@ -5805,7 +5961,7 @@
    ],
    "second_target": [
     "browser",
-    0.46
+    0.48
    ],
    "second_app": [
     "none",
@@ -5813,11 +5969,11 @@
    ],
    "second_app_action": [
     "none",
-    0.98
+    0.99
    ],
    "second_browser_action": [
     "none",
-    0.97
+    0.98
    ],
    "second_volume_action": [
     "none",
@@ -5829,7 +5985,7 @@
    ],
    "second_volume_level": [
     "quiet",
-    0.45
+    0.5
    ],
    "second_display_action": [
     "none",
@@ -5861,7 +6017,7 @@
    ],
    "target": [
     "app",
-    0.71
+    0.67
    ],
    "app": [
     "none",
@@ -5869,7 +6025,7 @@
    ],
    "app_action": [
     "none",
-    0.88
+    0.87
    ],
    "browser_action": [
     "none",
@@ -5885,11 +6041,11 @@
    ],
    "volume_level": [
     "quiet",
-    0.31
+    0.34
    ],
    "display_action": [
     "none",
-    0.8
+    0.76
    ],
    "media_action": [
     "none",
@@ -5897,21 +6053,25 @@
    ],
    "timer_action": [
     "none",
-    0.99
+    1.0
    ],
    "system_action": [
     "none",
     0.98
    ],
+   "highlighted": [
+    "no",
+    1.0
+   ],
    "reach": [
     "simple",
-    0.72
+    0.64
    ]
   },
   "split": {
    "first_target": [
     "app",
-    0.66
+    0.64
    ],
    "first_app": [
     "none",
@@ -5927,7 +6087,7 @@
    ],
    "first_volume_action": [
     "none",
-    0.99
+    1.0
    ],
    "first_volume_scope": [
     "system",
@@ -5935,7 +6095,7 @@
    ],
    "first_volume_level": [
     "quiet",
-    0.18
+    0.28
    ],
    "first_display_action": [
     "none",
@@ -5955,7 +6115,7 @@
    ],
    "second_target": [
     "app",
-    0.35
+    0.44
    ],
    "second_app": [
     "none",
@@ -6011,7 +6171,7 @@
    ],
    "target": [
     "app",
-    0.68
+    0.7
    ],
    "app": [
     "none",
@@ -6019,7 +6179,7 @@
    ],
    "app_action": [
     "none",
-    0.82
+    0.77
    ],
    "browser_action": [
     "none",
@@ -6027,23 +6187,23 @@
    ],
    "volume_action": [
     "none",
-    0.99
+    0.98
    ],
    "volume_scope": [
     "system",
     1.0
    ],
    "volume_level": [
-    "medium",
+    "quiet",
     0.57
    ],
    "display_action": [
     "none",
-    0.77
+    0.72
    ],
    "media_action": [
     "none",
-    0.98
+    0.96
    ],
    "timer_action": [
     "none",
@@ -6053,15 +6213,19 @@
     "none",
     1.0
    ],
+   "highlighted": [
+    "no",
+    1.0
+   ],
    "reach": [
     "simple",
-    0.98
+    0.96
    ]
   },
   "split": {
    "first_target": [
     "app",
-    0.67
+    0.66
    ],
    "first_app": [
     "none",
@@ -6085,7 +6249,7 @@
    ],
    "first_volume_level": [
     "quiet",
-    0.29
+    0.2
    ],
    "first_display_action": [
     "none",
@@ -6105,7 +6269,7 @@
    ],
    "second_target": [
     "app",
-    0.4
+    0.43
    ],
    "second_app": [
     "none",
@@ -6113,7 +6277,7 @@
    ],
    "second_app_action": [
     "none",
-    0.96
+    0.95
    ],
    "second_browser_action": [
     "none",
@@ -6169,7 +6333,7 @@
    ],
    "app_action": [
     "none",
-    0.94
+    0.93
    ],
    "browser_action": [
     "none",
@@ -6185,23 +6349,27 @@
    ],
    "volume_level": [
     "quiet",
-    0.28
+    0.31
    ],
    "display_action": [
     "none",
-    0.83
+    0.8
    ],
    "media_action": [
     "none",
-    0.96
+    0.95
    ],
    "timer_action": [
     "none",
-    0.95
+    0.93
    ],
    "system_action": [
     "none",
     0.98
+   ],
+   "highlighted": [
+    "no",
+    1.0
    ],
    "reach": [
     "simple",
@@ -6211,7 +6379,7 @@
   "split": {
    "first_target": [
     "app",
-    0.65
+    0.62
    ],
    "first_app": [
     "none",
@@ -6219,7 +6387,7 @@
    ],
    "first_app_action": [
     "none",
-    0.98
+    1.0
    ],
    "first_browser_action": [
     "none",
@@ -6235,7 +6403,7 @@
    ],
    "first_volume_level": [
     "quiet",
-    0.21
+    0.22
    ],
    "first_display_action": [
     "none",
@@ -6255,7 +6423,7 @@
    ],
    "second_target": [
     "app",
-    0.37
+    0.38
    ],
    "second_app": [
     "none",
@@ -6275,11 +6443,11 @@
    ],
    "second_volume_scope": [
     "system",
-    0.94
+    0.96
    ],
    "second_volume_level": [
     "quiet",
-    0.24
+    0.19
    ],
    "second_display_action": [
     "none",
@@ -6291,7 +6459,7 @@
    ],
    "second_timer_action": [
     "none",
-    0.99
+    1.0
    ],
    "second_system_action": [
     "none",
@@ -6303,19 +6471,19 @@
   "one": {
    "category": [
     "unclear",
-    0.84
+    0.76
    ],
    "compound": [
     false,
-    0.76
+    0.75
    ],
    "target": [
     "app",
-    0.48
+    0.46
    ],
    "app": [
     "none",
-    0.99
+    0.98
    ],
    "app_action": [
     "none",
@@ -6335,7 +6503,7 @@
    ],
    "volume_level": [
     "quiet",
-    0.0
+    0.18
    ],
    "display_action": [
     "none",
@@ -6343,41 +6511,45 @@
    ],
    "media_action": [
     "none",
-    0.76
+    0.8
    ],
    "timer_action": [
     "none",
-    0.77
+    0.8
    ],
    "system_action": [
     "none",
-    0.92
+    0.94
+   ],
+   "highlighted": [
+    "no",
+    0.72
    ],
    "reach": [
     "inside",
-    0.48
+    0.5
    ]
   },
   "split": {
    "first_target": [
     "app",
-    0.43
+    0.4
    ],
    "first_app": [
     "none",
-    0.95
+    0.96
    ],
    "first_app_action": [
     "none",
-    0.65
+    0.62
    ],
    "first_browser_action": [
     "none",
-    0.82
+    0.79
    ],
    "first_volume_action": [
     "none",
-    0.96
+    0.98
    ],
    "first_volume_scope": [
     "system",
@@ -6385,7 +6557,7 @@
    ],
    "first_volume_level": [
     "quiet",
-    0.18
+    0.15
    ],
    "first_display_action": [
     "none",
@@ -6393,31 +6565,31 @@
    ],
    "first_media_action": [
     "none",
-    0.89
+    0.86
    ],
    "first_timer_action": [
     "none",
-    0.99
+    0.97
    ],
    "first_system_action": [
     "none",
-    0.98
+    0.97
    ],
    "second_target": [
     "app",
-    0.32
+    0.44
    ],
    "second_app": [
     "none",
-    0.98
+    0.97
    ],
    "second_app_action": [
     "none",
-    0.63
+    0.58
    ],
    "second_browser_action": [
     "none",
-    0.73
+    0.67
    ],
    "second_volume_action": [
     "none",
@@ -6425,11 +6597,11 @@
    ],
    "second_volume_scope": [
     "system",
-    0.9
+    0.92
    ],
    "second_volume_level": [
     "quiet",
-    0.18
+    0.25
    ],
    "second_display_action": [
     "none",
@@ -6437,7 +6609,7 @@
    ],
    "second_media_action": [
     "none",
-    0.8
+    0.82
    ],
    "second_timer_action": [
     "none",
@@ -6445,7 +6617,7 @@
    ],
    "second_system_action": [
     "none",
-    0.91
+    0.94
    ]
   }
  },
@@ -6461,7 +6633,7 @@
    ],
    "target": [
     "app",
-    0.49
+    0.52
    ],
    "app": [
     "none",
@@ -6473,7 +6645,7 @@
    ],
    "browser_action": [
     "none",
-    0.96
+    0.94
    ],
    "volume_action": [
     "none",
@@ -6481,15 +6653,15 @@
    ],
    "volume_scope": [
     "system",
-    0.9
+    0.92
    ],
    "volume_level": [
     "quiet",
-    0.43
+    0.49
    ],
    "display_action": [
     "none",
-    0.56
+    0.55
    ],
    "media_action": [
     "none",
@@ -6497,21 +6669,25 @@
    ],
    "timer_action": [
     "cancel",
-    0.97
+    0.96
    ],
    "system_action": [
     "sleep",
-    0.25
+    0.16
+   ],
+   "highlighted": [
+    "no",
+    0.98
    ],
    "reach": [
     "simple",
-    0.52
+    0.46
    ]
   },
   "split": {
    "first_target": [
     "app",
-    0.68
+    0.67
    ],
    "first_app": [
     "none",
@@ -6519,7 +6695,7 @@
    ],
    "first_app_action": [
     "quit",
-    0.94
+    0.95
    ],
    "first_browser_action": [
     "none",
@@ -6531,31 +6707,31 @@
    ],
    "first_volume_scope": [
     "system",
-    0.9
+    0.92
    ],
    "first_volume_level": [
     "quiet",
-    0.38
+    0.5
    ],
    "first_display_action": [
     "none",
-    0.88
+    0.89
    ],
    "first_media_action": [
     "none",
-    0.69
+    0.73
    ],
    "first_timer_action": [
     "cancel",
-    0.52
+    0.45
    ],
    "first_system_action": [
     "none",
-    0.38
+    0.31
    ],
    "second_target": [
     "app",
-    0.65
+    0.66
    ],
    "second_app": [
     "none",
@@ -6563,15 +6739,15 @@
    ],
    "second_app_action": [
     "quit",
-    0.84
+    0.77
    ],
    "second_browser_action": [
     "none",
-    0.97
+    0.98
    ],
    "second_volume_action": [
     "none",
-    0.9
+    0.93
    ],
    "second_volume_scope": [
     "system",
@@ -6579,23 +6755,23 @@
    ],
    "second_volume_level": [
     "quiet",
-    0.29
+    0.32
    ],
    "second_display_action": [
     "none",
-    0.93
+    0.92
    ],
    "second_media_action": [
     "none",
-    0.87
+    0.89
    ],
    "second_timer_action": [
     "none",
-    0.36
+    0.37
    ],
    "second_system_action": [
     "none",
-    0.79
+    0.77
    ]
   }
  },
@@ -6603,7 +6779,7 @@
   "one": {
    "category": [
     "mac_command",
-    0.83
+    0.84
    ],
    "compound": [
     false,
@@ -6619,11 +6795,11 @@
    ],
    "app_action": [
     "none",
-    0.94
+    0.93
    ],
    "browser_action": [
     "none",
-    1.0
+    0.98
    ],
    "volume_action": [
     "none",
@@ -6635,33 +6811,37 @@
    ],
    "volume_level": [
     "medium",
-    0.71
+    0.8
    ],
    "display_action": [
     "none",
-    0.63
+    0.6
    ],
    "media_action": [
     "play",
-    0.54
+    0.49
    ],
    "timer_action": [
     "none",
-    0.44
+    0.43
    ],
    "system_action": [
     "none",
     0.97
    ],
+   "highlighted": [
+    "no",
+    0.76
+   ],
    "reach": [
     "simple",
-    0.3
+    0.22
    ]
   },
   "split": {
    "first_target": [
     "media",
-    0.48
+    0.54
    ],
    "first_app": [
     "none",
@@ -6669,7 +6849,7 @@
    ],
    "first_app_action": [
     "none",
-    0.99
+    0.98
    ],
    "first_browser_action": [
     "none",
@@ -6685,7 +6865,7 @@
    ],
    "first_volume_level": [
     "quiet",
-    0.32
+    0.33
    ],
    "first_display_action": [
     "none",
@@ -6693,11 +6873,11 @@
    ],
    "first_media_action": [
     "none",
-    0.65
+    0.61
    ],
    "first_timer_action": [
     "none",
-    0.96
+    0.95
    ],
    "first_system_action": [
     "none",
@@ -6705,7 +6885,7 @@
    ],
    "second_target": [
     "media",
-    0.5
+    0.52
    ],
    "second_app": [
     "none",
@@ -6728,16 +6908,16 @@
     0.98
    ],
    "second_volume_level": [
-    "quiet",
-    0.52
+    "medium",
+    0.59
    ],
    "second_display_action": [
     "none",
-    0.87
+    0.84
    ],
    "second_media_action": [
     "none",
-    0.71
+    0.66
    ],
    "second_timer_action": [
     "none",
@@ -6753,7 +6933,7 @@
   "one": {
    "category": [
     "mac_command",
-    0.85
+    0.89
    ],
    "compound": [
     false,
@@ -6761,7 +6941,7 @@
    ],
    "target": [
     "app",
-    0.45
+    0.5
    ],
    "app": [
     "none",
@@ -6773,23 +6953,23 @@
    ],
    "browser_action": [
     "none",
-    0.76
+    0.68
    ],
    "volume_action": [
     "none",
-    0.83
+    0.86
    ],
    "volume_scope": [
     "system",
     0.94
    ],
    "volume_level": [
-    "quiet",
-    0.48
+    "medium",
+    0.5
    ],
    "display_action": [
     "none",
-    0.59
+    0.61
    ],
    "media_action": [
     "none",
@@ -6797,21 +6977,25 @@
    ],
    "timer_action": [
     "none",
-    0.55
+    0.56
    ],
    "system_action": [
     "none",
-    0.96
+    0.97
+   ],
+   "highlighted": [
+    "no",
+    0.98
    ],
    "reach": [
     "simple",
-    0.94
+    0.96
    ]
   },
   "split": {
    "first_target": [
     "app",
-    0.71
+    0.73
    ],
    "first_app": [
     "none",
@@ -6819,19 +7003,19 @@
    ],
    "first_app_action": [
     "open",
-    0.94
+    0.95
    ],
    "first_browser_action": [
     "none",
-    0.72
+    0.68
    ],
    "first_volume_action": [
     "none",
-    0.96
+    0.95
    ],
    "first_volume_scope": [
     "system",
-    0.92
+    0.94
    ],
    "first_volume_level": [
     "quiet",
@@ -6839,11 +7023,11 @@
    ],
    "first_display_action": [
     "none",
-    0.93
+    0.91
    ],
    "first_media_action": [
     "none",
-    0.79
+    0.81
    ],
    "first_timer_action": [
     "none",
@@ -6855,7 +7039,7 @@
    ],
    "second_target": [
     "app",
-    0.66
+    0.6
    ],
    "second_app": [
     "none",
@@ -6863,7 +7047,7 @@
    ],
    "second_app_action": [
     "open",
-    0.8
+    0.77
    ],
    "second_browser_action": [
     "none",
@@ -6879,15 +7063,15 @@
    ],
    "second_volume_level": [
     "quiet",
-    0.35
+    0.33
    ],
    "second_display_action": [
     "none",
-    0.93
+    0.92
    ],
    "second_media_action": [
     "none",
-    0.89
+    0.84
    ],
    "second_timer_action": [
     "none",
@@ -6895,7 +7079,7 @@
    ],
    "second_system_action": [
     "none",
-    0.97
+    0.98
    ]
   }
  },
@@ -6903,7 +7087,7 @@
   "one": {
    "category": [
     "information_request",
-    0.55
+    0.52
    ],
    "compound": [
     false,
@@ -6911,7 +7095,7 @@
    ],
    "target": [
     "app",
-    0.77
+    0.84
    ],
    "app": [
     "none",
@@ -6919,7 +7103,7 @@
    ],
    "app_action": [
     "none",
-    0.96
+    0.94
    ],
    "browser_action": [
     "none",
@@ -6935,11 +7119,11 @@
    ],
    "volume_level": [
     "quiet",
-    0.3
+    0.29
    ],
    "display_action": [
     "none",
-    0.88
+    0.85
    ],
    "media_action": [
     "none",
@@ -6953,15 +7137,19 @@
     "none",
     0.97
    ],
+   "highlighted": [
+    "no",
+    1.0
+   ],
    "reach": [
     "simple",
-    0.48
+    0.46
    ]
   },
   "split": {
    "first_target": [
     "app",
-    0.89
+    0.91
    ],
    "first_app": [
     "none",
@@ -6985,7 +7173,7 @@
    ],
    "first_volume_level": [
     "quiet",
-    0.43
+    0.33
    ],
    "first_display_action": [
     "none",
@@ -7005,7 +7193,7 @@
    ],
    "second_target": [
     "app",
-    0.76
+    0.74
    ],
    "second_app": [
     "none",
@@ -7077,31 +7265,35 @@
    ],
    "volume_action": [
     "none",
-    0.81
+    0.74
    ],
    "volume_scope": [
     "system",
-    0.88
+    0.9
    ],
    "volume_level": [
-    "silent",
-    0.62
+    "quiet",
+    0.56
    ],
    "display_action": [
     "none",
-    0.97
+    0.99
    ],
    "media_action": [
     "pause",
-    0.49
+    0.46
    ],
    "timer_action": [
     "cancel",
-    0.6
+    0.63
    ],
    "system_action": [
     "none",
     0.97
+   ],
+   "highlighted": [
+    "no",
+    1.0
    ],
    "reach": [
     "inside",
@@ -7123,11 +7315,11 @@
    ],
    "first_browser_action": [
     "none",
-    0.96
+    0.97
    ],
    "first_volume_action": [
     "none",
-    0.95
+    0.96
    ],
    "first_volume_scope": [
     "system",
@@ -7135,7 +7327,7 @@
    ],
    "first_volume_level": [
     "quiet",
-    0.5
+    0.43
    ],
    "first_display_action": [
     "none",
@@ -7143,11 +7335,11 @@
    ],
    "first_media_action": [
     "none",
-    0.61
+    0.55
    ],
    "first_timer_action": [
     "none",
-    0.84
+    0.79
    ],
    "first_system_action": [
     "none",
@@ -7163,7 +7355,7 @@
    ],
    "second_app_action": [
     "none",
-    0.98
+    0.99
    ],
    "second_browser_action": [
     "none",
@@ -7171,7 +7363,7 @@
    ],
    "second_volume_action": [
     "none",
-    0.96
+    0.98
    ],
    "second_volume_scope": [
     "system",
@@ -7179,7 +7371,7 @@
    ],
    "second_volume_level": [
     "quiet",
-    0.38
+    0.43
    ],
    "second_display_action": [
     "none",
@@ -7187,11 +7379,11 @@
    ],
    "second_media_action": [
     "none",
-    0.81
+    0.82
    ],
    "second_timer_action": [
     "none",
-    0.8
+    0.83
    ],
    "second_system_action": [
     "none",
@@ -7211,7 +7403,7 @@
    ],
    "target": [
     "display",
-    0.49
+    0.48
    ],
    "app": [
     "none",
@@ -7227,19 +7419,19 @@
    ],
    "volume_action": [
     "none",
-    0.95
+    0.93
    ],
    "volume_scope": [
     "system",
-    0.86
+    0.8
    ],
    "volume_level": [
     "quiet",
-    0.43
+    0.35
    ],
    "display_action": [
     "none",
-    0.92
+    0.91
    ],
    "media_action": [
     "none",
@@ -7253,6 +7445,10 @@
     "none",
     1.0
    ],
+   "highlighted": [
+    "no",
+    1.0
+   ],
    "reach": [
     "inside",
     1.0
@@ -7261,7 +7457,7 @@
   "split": {
    "first_target": [
     "display",
-    0.49
+    0.57
    ],
    "first_app": [
     "none",
@@ -7285,7 +7481,7 @@
    ],
    "first_volume_level": [
     "quiet",
-    0.27
+    0.23
    ],
    "first_display_action": [
     "none",
@@ -7305,7 +7501,7 @@
    ],
    "second_target": [
     "display",
-    0.48
+    0.51
    ],
    "second_app": [
     "none",
@@ -7325,11 +7521,11 @@
    ],
    "second_volume_scope": [
     "system",
-    0.9
+    0.92
    ],
    "second_volume_level": [
     "quiet",
-    0.2
+    0.28
    ],
    "second_display_action": [
     "none",
@@ -7353,7 +7549,7 @@
   "one": {
    "category": [
     "mac_command",
-    0.79
+    0.81
    ],
    "compound": [
     false,
@@ -7361,7 +7557,7 @@
    ],
    "target": [
     "media",
-    0.92
+    0.96
    ],
    "app": [
     "none",
@@ -7369,15 +7565,15 @@
    ],
    "app_action": [
     "none",
-    0.45
+    0.57
    ],
    "browser_action": [
     "none",
-    0.86
+    0.88
    ],
    "volume_action": [
     "none",
-    0.93
+    0.92
    ],
    "volume_scope": [
     "system",
@@ -7385,33 +7581,37 @@
    ],
    "volume_level": [
     "medium",
-    0.79
+    0.77
    ],
    "display_action": [
     "none",
-    0.89
+    0.88
    ],
    "media_action": [
     "play",
-    0.91
+    0.92
    ],
    "timer_action": [
-    "set",
-    0.32
+    "none",
+    0.37
    ],
    "system_action": [
     "none",
     0.97
    ],
+   "highlighted": [
+    "no",
+    0.96
+   ],
    "reach": [
     "inside",
-    0.24
+    0.26
    ]
   },
   "split": {
    "first_target": [
     "media",
-    0.95
+    0.96
    ],
    "first_app": [
     "none",
@@ -7419,7 +7619,7 @@
    ],
    "first_app_action": [
     "none",
-    0.69
+    0.63
    ],
    "first_browser_action": [
     "none",
@@ -7427,27 +7627,27 @@
    ],
    "first_volume_action": [
     "none",
-    0.98
+    0.99
    ],
    "first_volume_scope": [
     "system",
-    0.86
+    0.84
    ],
    "first_volume_level": [
-    "medium",
-    0.64
+    "quiet",
+    0.46
    ],
    "first_display_action": [
     "none",
-    1.0
+    0.99
    ],
    "first_media_action": [
     "play",
-    0.94
+    0.95
    ],
    "first_timer_action": [
     "none",
-    0.89
+    0.92
    ],
    "first_system_action": [
     "none",
@@ -7463,7 +7663,7 @@
    ],
    "second_app_action": [
     "none",
-    0.6
+    0.58
    ],
    "second_browser_action": [
     "none",
@@ -7475,11 +7675,11 @@
    ],
    "second_volume_scope": [
     "system",
-    0.9
+    0.86
    ],
    "second_volume_level": [
     "quiet",
-    0.44
+    0.52
    ],
    "second_display_action": [
     "none",
@@ -7487,7 +7687,7 @@
    ],
    "second_media_action": [
     "play",
-    0.47
+    0.54
    ],
    "second_timer_action": [
     "none",
@@ -7507,7 +7707,7 @@
    ],
    "compound": [
     false,
-    0.95
+    0.94
    ],
    "target": [
     "app",
@@ -7519,7 +7719,7 @@
    ],
    "app_action": [
     "none",
-    0.84
+    0.88
    ],
    "browser_action": [
     "none",
@@ -7535,7 +7735,7 @@
    ],
    "volume_level": [
     "quiet",
-    0.43
+    0.46
    ],
    "display_action": [
     "none",
@@ -7543,7 +7743,7 @@
    ],
    "media_action": [
     "none",
-    0.98
+    0.96
    ],
    "timer_action": [
     "none",
@@ -7553,9 +7753,13 @@
     "none",
     1.0
    ],
+   "highlighted": [
+    "no",
+    1.0
+   ],
    "reach": [
     "inside",
-    0.96
+    0.98
    ]
   },
   "split": {
@@ -7565,7 +7769,7 @@
    ],
    "first_app": [
     "none",
-    0.98
+    0.99
    ],
    "first_app_action": [
     "none",
@@ -7585,7 +7789,7 @@
    ],
    "first_volume_level": [
     "quiet",
-    0.47
+    0.49
    ],
    "first_display_action": [
     "none",
@@ -7605,7 +7809,7 @@
    ],
    "second_target": [
     "app",
-    0.73
+    0.79
    ],
    "second_app": [
     "none",
@@ -7613,7 +7817,7 @@
    ],
    "second_app_action": [
     "none",
-    0.78
+    0.8
    ],
    "second_browser_action": [
     "none",
@@ -7625,11 +7829,11 @@
    ],
    "second_volume_scope": [
     "system",
-    0.98
+    0.96
    ],
    "second_volume_level": [
     "quiet",
-    0.44
+    0.42
    ],
    "second_display_action": [
     "none",
@@ -7669,7 +7873,7 @@
    ],
    "app_action": [
     "none",
-    0.76
+    0.78
    ],
    "browser_action": [
     "none",
@@ -7677,7 +7881,7 @@
    ],
    "volume_action": [
     "none",
-    0.9
+    0.93
    ],
    "volume_scope": [
     "system",
@@ -7685,7 +7889,7 @@
    ],
    "volume_level": [
     "quiet",
-    0.5
+    0.42
    ],
    "display_action": [
     "none",
@@ -7701,7 +7905,11 @@
    ],
    "system_action": [
     "none",
-    0.77
+    0.83
+   ],
+   "highlighted": [
+    "no",
+    1.0
    ],
    "reach": [
     "simple",
@@ -7719,7 +7927,7 @@
    ],
    "first_app_action": [
     "none",
-    0.87
+    0.86
    ],
    "first_browser_action": [
     "none",
@@ -7735,7 +7943,7 @@
    ],
    "first_volume_level": [
     "quiet",
-    0.22
+    0.2
    ],
    "first_display_action": [
     "none",
@@ -7751,7 +7959,7 @@
    ],
    "first_system_action": [
     "none",
-    0.98
+    0.96
    ],
    "second_target": [
     "timer",
@@ -7771,7 +7979,7 @@
    ],
    "second_volume_action": [
     "none",
-    1.0
+    0.99
    ],
    "second_volume_scope": [
     "system",
@@ -7779,11 +7987,11 @@
    ],
    "second_volume_level": [
     "quiet",
-    0.18
+    0.22
    ],
    "second_display_action": [
     "none",
-    1.0
+    0.99
    ],
    "second_media_action": [
     "none",
@@ -7791,7 +7999,7 @@
    ],
    "second_timer_action": [
     "set",
-    0.68
+    0.69
    ],
    "second_system_action": [
     "none",
@@ -7823,7 +8031,7 @@
    ],
    "browser_action": [
     "none",
-    1.0
+    0.98
    ],
    "volume_action": [
     "down",
@@ -7843,14 +8051,18 @@
    ],
    "media_action": [
     "none",
-    0.73
+    0.7
    ],
    "timer_action": [
     "none",
-    0.97
+    0.99
    ],
    "system_action": [
     "none",
+    1.0
+   ],
+   "highlighted": [
+    "no",
     1.0
    ],
    "reach": [
@@ -7885,7 +8097,7 @@
    ],
    "first_volume_level": [
     "quiet",
-    0.77
+    0.76
    ],
    "first_display_action": [
     "none",
@@ -7893,7 +8105,7 @@
    ],
    "first_media_action": [
     "none",
-    0.96
+    0.99
    ],
    "first_timer_action": [
     "none",
@@ -7921,11 +8133,11 @@
    ],
    "second_volume_action": [
     "down",
-    0.81
+    0.82
    ],
    "second_volume_scope": [
     "system",
-    1.0
+    0.98
    ],
    "second_volume_level": [
     "quiet",
@@ -7953,15 +8165,15 @@
   "one": {
    "category": [
     "mac_command",
-    0.75
+    0.72
    ],
    "compound": [
     false,
-    0.94
+    0.9299999999999999
    ],
    "target": [
     "media",
-    0.77
+    0.72
    ],
    "app": [
     "none",
@@ -7969,7 +8181,7 @@
    ],
    "app_action": [
     "none",
-    0.86
+    0.88
    ],
    "browser_action": [
     "none",
@@ -7977,23 +8189,23 @@
    ],
    "volume_action": [
     "none",
-    0.81
+    0.74
    ],
    "volume_scope": [
     "system",
-    0.76
+    0.78
    ],
    "volume_level": [
     "silent",
-    0.76
+    0.75
    ],
    "display_action": [
     "none",
-    0.89
+    0.92
    ],
    "media_action": [
     "next",
-    0.98
+    0.96
    ],
    "timer_action": [
     "cancel",
@@ -8003,6 +8215,10 @@
     "none",
     0.96
    ],
+   "highlighted": [
+    "no",
+    0.92
+   ],
    "reach": [
     "simple",
     0.98
@@ -8011,7 +8227,7 @@
   "split": {
    "first_target": [
     "media",
-    0.85
+    0.78
    ],
    "first_app": [
     "none",
@@ -8019,11 +8235,11 @@
    ],
    "first_app_action": [
     "none",
-    0.96
+    0.95
    ],
    "first_browser_action": [
     "none",
-    1.0
+    0.98
    ],
    "first_volume_action": [
     "none",
@@ -8031,11 +8247,11 @@
    ],
    "first_volume_scope": [
     "system",
-    0.86
+    0.88
    ],
    "first_volume_level": [
     "quiet",
-    0.54
+    0.53
    ],
    "first_display_action": [
     "none",
@@ -8043,11 +8259,11 @@
    ],
    "first_media_action": [
     "next",
-    0.79
+    0.8
    ],
    "first_timer_action": [
     "none",
-    0.53
+    0.56
    ],
    "first_system_action": [
     "none",
@@ -8063,7 +8279,7 @@
    ],
    "second_app_action": [
     "none",
-    0.98
+    0.96
    ],
    "second_browser_action": [
     "none",
@@ -8079,19 +8295,19 @@
    ],
    "second_volume_level": [
     "quiet",
-    0.49
+    0.46
    ],
    "second_display_action": [
     "none",
-    0.99
+    0.97
    ],
    "second_media_action": [
     "next",
-    0.45
+    0.42
    ],
    "second_timer_action": [
     "none",
-    0.75
+    0.76
    ],
    "second_system_action": [
     "none",
@@ -8103,15 +8319,15 @@
   "one": {
    "category": [
     "unclear",
-    0.81
+    0.79
    ],
    "compound": [
     false,
-    0.92
+    0.91
    ],
    "target": [
     "media",
-    0.44
+    0.43
    ],
    "app": [
     "none",
@@ -8119,23 +8335,23 @@
    ],
    "app_action": [
     "none",
-    0.39
+    0.41
    ],
    "browser_action": [
     "none",
-    0.85
+    0.83
    ],
    "volume_action": [
     "none",
-    0.68
+    0.74
    ],
    "volume_scope": [
     "system",
-    0.96
+    0.98
    ],
    "volume_level": [
     "quiet",
-    0.32
+    0.3
    ],
    "display_action": [
     "none",
@@ -8147,21 +8363,25 @@
    ],
    "timer_action": [
     "set",
-    0.41
+    0.47
    ],
    "system_action": [
     "none",
-    0.83
+    0.76
+   ],
+   "highlighted": [
+    "no",
+    0.22
    ],
    "reach": [
     "simple",
-    0.68
+    0.78
    ]
   },
   "split": {
    "first_target": [
     "media",
-    0.44
+    0.54
    ],
    "first_app": [
     "none",
@@ -8169,7 +8389,7 @@
    ],
    "first_app_action": [
     "none",
-    0.7
+    0.65
    ],
    "first_browser_action": [
     "none",
@@ -8181,31 +8401,31 @@
    ],
    "first_volume_scope": [
     "system",
-    0.96
+    0.98
    ],
    "first_volume_level": [
     "quiet",
-    0.0
+    0.06
    ],
    "first_display_action": [
     "none",
-    0.64
+    0.83
    ],
    "first_media_action": [
     "play",
-    0.6
+    0.7
    ],
    "first_timer_action": [
     "none",
-    0.39
+    0.45
    ],
    "first_system_action": [
     "none",
-    0.8
+    0.77
    ],
    "second_target": [
     "media",
-    0.54
+    0.6
    ],
    "second_app": [
     "none",
@@ -8213,15 +8433,15 @@
    ],
    "second_app_action": [
     "none",
-    0.56
+    0.6
    ],
    "second_browser_action": [
     "none",
-    0.92
+    0.94
    ],
    "second_volume_action": [
     "none",
-    0.68
+    0.65
    ],
    "second_volume_scope": [
     "system",
@@ -8229,23 +8449,947 @@
    ],
    "second_volume_level": [
     "quiet",
-    0.22
+    0.27
    ],
    "second_display_action": [
     "none",
-    0.77
+    0.79
    ],
    "second_media_action": [
-    "play",
+    "none",
     0.39
    ],
    "second_timer_action": [
     "none",
-    0.53
+    0.56
    ],
    "second_system_action": [
     "none",
+    0.82
+   ]
+  }
+ },
+ "translate this to Polish": {
+  "one": {
+   "category": [
+    "mac_command",
+    0.8
+   ],
+   "compound": [
+    false,
+    0.94
+   ],
+   "target": [
+    "app",
+    0.73
+   ],
+   "app": [
+    "none",
+    1.0
+   ],
+   "app_action": [
+    "none",
+    0.66
+   ],
+   "browser_action": [
+    "none",
+    0.89
+   ],
+   "volume_action": [
+    "none",
+    0.99
+   ],
+   "volume_scope": [
+    "system",
+    0.96
+   ],
+   "volume_level": [
+    "quiet",
+    0.47
+   ],
+   "display_action": [
+    "none",
+    0.77
+   ],
+   "media_action": [
+    "none",
+    0.96
+   ],
+   "timer_action": [
+    "none",
+    0.85
+   ],
+   "system_action": [
+    "none",
+    0.97
+   ],
+   "highlighted": [
+    "yes",
+    0.72
+   ],
+   "reach": [
+    "inside",
+    0.22
+   ]
+  },
+  "split": {
+   "first_target": [
+    "app",
+    0.88
+   ],
+   "first_app": [
+    "none",
+    1.0
+   ],
+   "first_app_action": [
+    "none",
+    1.0
+   ],
+   "first_browser_action": [
+    "none",
+    0.97
+   ],
+   "first_volume_action": [
+    "none",
+    1.0
+   ],
+   "first_volume_scope": [
+    "system",
+    0.96
+   ],
+   "first_volume_level": [
+    "quiet",
+    0.28
+   ],
+   "first_display_action": [
+    "none",
+    1.0
+   ],
+   "first_media_action": [
+    "none",
+    1.0
+   ],
+   "first_timer_action": [
+    "none",
+    1.0
+   ],
+   "first_system_action": [
+    "none",
+    1.0
+   ],
+   "second_target": [
+    "app",
+    0.8
+   ],
+   "second_app": [
+    "none",
+    1.0
+   ],
+   "second_app_action": [
+    "none",
+    0.99
+   ],
+   "second_browser_action": [
+    "none",
+    0.98
+   ],
+   "second_volume_action": [
+    "none",
+    1.0
+   ],
+   "second_volume_scope": [
+    "system",
+    0.98
+   ],
+   "second_volume_level": [
+    "quiet",
+    0.25
+   ],
+   "second_display_action": [
+    "none",
+    0.99
+   ],
+   "second_media_action": [
+    "none",
+    1.0
+   ],
+   "second_timer_action": [
+    "none",
+    1.0
+   ],
+   "second_system_action": [
+    "none",
+    1.0
+   ]
+  }
+ },
+ "rewrite this into formal language for my email to Sam": {
+  "one": {
+   "category": [
+    "mac_command",
+    0.89
+   ],
+   "compound": [
+    false,
+    0.91
+   ],
+   "target": [
+    "app",
+    0.7
+   ],
+   "app": [
+    "none",
+    0.99
+   ],
+   "app_action": [
+    "none",
+    0.53
+   ],
+   "browser_action": [
+    "none",
+    0.97
+   ],
+   "volume_action": [
+    "none",
+    0.92
+   ],
+   "volume_scope": [
+    "system",
+    0.94
+   ],
+   "volume_level": [
+    "quiet",
+    0.22
+   ],
+   "display_action": [
+    "none",
+    0.92
+   ],
+   "media_action": [
+    "none",
+    0.98
+   ],
+   "timer_action": [
+    "none",
+    0.8
+   ],
+   "system_action": [
+    "none",
+    0.98
+   ],
+   "highlighted": [
+    "yes",
+    0.64
+   ],
+   "reach": [
+    "inside",
+    0.84
+   ]
+  },
+  "split": {
+   "first_target": [
+    "app",
+    0.73
+   ],
+   "first_app": [
+    "none",
+    0.97
+   ],
+   "first_app_action": [
+    "none",
+    1.0
+   ],
+   "first_browser_action": [
+    "none",
+    0.98
+   ],
+   "first_volume_action": [
+    "none",
+    1.0
+   ],
+   "first_volume_scope": [
+    "system",
+    0.98
+   ],
+   "first_volume_level": [
+    "quiet",
+    0.17
+   ],
+   "first_display_action": [
+    "none",
+    0.99
+   ],
+   "first_media_action": [
+    "none",
+    1.0
+   ],
+   "first_timer_action": [
+    "none",
+    1.0
+   ],
+   "first_system_action": [
+    "none",
+    1.0
+   ],
+   "second_target": [
+    "app",
+    0.67
+   ],
+   "second_app": [
+    "none",
+    0.97
+   ],
+   "second_app_action": [
+    "none",
+    0.98
+   ],
+   "second_browser_action": [
+    "none",
+    1.0
+   ],
+   "second_volume_action": [
+    "none",
+    1.0
+   ],
+   "second_volume_scope": [
+    "system",
+    0.98
+   ],
+   "second_volume_level": [
+    "quiet",
+    0.32
+   ],
+   "second_display_action": [
+    "none",
+    0.99
+   ],
+   "second_media_action": [
+    "none",
+    1.0
+   ],
+   "second_timer_action": [
+    "none",
+    1.0
+   ],
+   "second_system_action": [
+    "none",
+    1.0
+   ]
+  }
+ },
+ "make this shorter": {
+  "one": {
+   "category": [
+    "mac_command",
+    0.84
+   ],
+   "compound": [
+    false,
+    0.9299999999999999
+   ],
+   "target": [
+    "display",
+    0.34
+   ],
+   "app": [
+    "none",
+    1.0
+   ],
+   "app_action": [
+    "none",
+    0.68
+   ],
+   "browser_action": [
+    "none",
+    1.0
+   ],
+   "volume_action": [
+    "none",
+    0.77
+   ],
+   "volume_scope": [
+    "system",
+    0.98
+   ],
+   "volume_level": [
+    "quiet",
+    0.35
+   ],
+   "display_action": [
+    "none",
+    0.67
+   ],
+   "media_action": [
+    "none",
+    0.94
+   ],
+   "timer_action": [
+    "none",
+    0.8
+   ],
+   "system_action": [
+    "none",
+    0.82
+   ],
+   "highlighted": [
+    "yes",
+    0.84
+   ],
+   "reach": [
+    "inside",
+    0.28
+   ]
+  },
+  "split": {
+   "first_target": [
+    "app",
+    0.34
+   ],
+   "first_app": [
+    "none",
+    1.0
+   ],
+   "first_app_action": [
+    "none",
+    0.9
+   ],
+   "first_browser_action": [
+    "none",
+    1.0
+   ],
+   "first_volume_action": [
+    "none",
+    0.93
+   ],
+   "first_volume_scope": [
+    "system",
+    0.98
+   ],
+   "first_volume_level": [
+    "quiet",
+    0.42
+   ],
+   "first_display_action": [
+    "none",
+    1.0
+   ],
+   "first_media_action": [
+    "none",
+    1.0
+   ],
+   "first_timer_action": [
+    "none",
+    1.0
+   ],
+   "first_system_action": [
+    "none",
+    1.0
+   ],
+   "second_target": [
+    "display",
+    0.38
+   ],
+   "second_app": [
+    "none",
+    1.0
+   ],
+   "second_app_action": [
+    "none",
+    0.88
+   ],
+   "second_browser_action": [
+    "none",
+    1.0
+   ],
+   "second_volume_action": [
+    "none",
+    0.96
+   ],
+   "second_volume_scope": [
+    "system",
+    0.98
+   ],
+   "second_volume_level": [
+    "quiet",
+    0.53
+   ],
+   "second_display_action": [
+    "none",
+    0.99
+   ],
+   "second_media_action": [
+    "none",
+    1.0
+   ],
+   "second_timer_action": [
+    "none",
+    1.0
+   ],
+   "second_system_action": [
+    "none",
+    0.98
+   ]
+  }
+ },
+ "fix the spelling": {
+  "one": {
+   "category": [
+    "mac_command",
+    0.79
+   ],
+   "compound": [
+    false,
+    0.9299999999999999
+   ],
+   "target": [
+    "app",
+    0.79
+   ],
+   "app": [
+    "none",
+    1.0
+   ],
+   "app_action": [
+    "none",
+    0.92
+   ],
+   "browser_action": [
+    "none",
+    0.97
+   ],
+   "volume_action": [
+    "none",
+    1.0
+   ],
+   "volume_scope": [
+    "system",
+    0.9
+   ],
+   "volume_level": [
+    "quiet",
+    0.12
+   ],
+   "display_action": [
+    "none",
+    0.8
+   ],
+   "media_action": [
+    "none",
+    0.96
+   ],
+   "timer_action": [
+    "none",
+    0.81
+   ],
+   "system_action": [
+    "none",
+    1.0
+   ],
+   "highlighted": [
+    "yes",
+    0.92
+   ],
+   "reach": [
+    "inside",
+    0.54
+   ]
+  },
+  "split": {
+   "first_target": [
+    "app",
     0.76
+   ],
+   "first_app": [
+    "none",
+    1.0
+   ],
+   "first_app_action": [
+    "none",
+    1.0
+   ],
+   "first_browser_action": [
+    "none",
+    1.0
+   ],
+   "first_volume_action": [
+    "none",
+    1.0
+   ],
+   "first_volume_scope": [
+    "system",
+    0.98
+   ],
+   "first_volume_level": [
+    "quiet",
+    0.32
+   ],
+   "first_display_action": [
+    "none",
+    1.0
+   ],
+   "first_media_action": [
+    "none",
+    1.0
+   ],
+   "first_timer_action": [
+    "none",
+    1.0
+   ],
+   "first_system_action": [
+    "none",
+    1.0
+   ],
+   "second_target": [
+    "app",
+    0.62
+   ],
+   "second_app": [
+    "none",
+    1.0
+   ],
+   "second_app_action": [
+    "none",
+    0.99
+   ],
+   "second_browser_action": [
+    "none",
+    1.0
+   ],
+   "second_volume_action": [
+    "none",
+    1.0
+   ],
+   "second_volume_scope": [
+    "system",
+    0.96
+   ],
+   "second_volume_level": [
+    "quiet",
+    0.35
+   ],
+   "second_display_action": [
+    "none",
+    0.99
+   ],
+   "second_media_action": [
+    "none",
+    1.0
+   ],
+   "second_timer_action": [
+    "none",
+    1.0
+   ],
+   "second_system_action": [
+    "none",
+    1.0
+   ]
+  }
+ },
+ "what does this mean": {
+  "one": {
+   "category": [
+    "information_request",
+    0.48
+   ],
+   "compound": [
+    false,
+    0.9299999999999999
+   ],
+   "target": [
+    "app",
+    0.36
+   ],
+   "app": [
+    "none",
+    1.0
+   ],
+   "app_action": [
+    "none",
+    0.75
+   ],
+   "browser_action": [
+    "none",
+    0.97
+   ],
+   "volume_action": [
+    "none",
+    0.92
+   ],
+   "volume_scope": [
+    "system",
+    0.98
+   ],
+   "volume_level": [
+    "quiet",
+    0.27
+   ],
+   "display_action": [
+    "none",
+    0.75
+   ],
+   "media_action": [
+    "none",
+    0.98
+   ],
+   "timer_action": [
+    "none",
+    0.75
+   ],
+   "system_action": [
+    "none",
+    0.98
+   ],
+   "highlighted": [
+    "yes",
+    0.94
+   ],
+   "reach": [
+    "simple",
+    0.76
+   ]
+  },
+  "split": {
+   "first_target": [
+    "app",
+    0.38
+   ],
+   "first_app": [
+    "none",
+    1.0
+   ],
+   "first_app_action": [
+    "none",
+    0.96
+   ],
+   "first_browser_action": [
+    "none",
+    1.0
+   ],
+   "first_volume_action": [
+    "none",
+    1.0
+   ],
+   "first_volume_scope": [
+    "system",
+    0.98
+   ],
+   "first_volume_level": [
+    "quiet",
+    0.22
+   ],
+   "first_display_action": [
+    "none",
+    0.97
+   ],
+   "first_media_action": [
+    "none",
+    1.0
+   ],
+   "first_timer_action": [
+    "none",
+    1.0
+   ],
+   "first_system_action": [
+    "none",
+    1.0
+   ],
+   "second_target": [
+    "app",
+    0.23
+   ],
+   "second_app": [
+    "none",
+    1.0
+   ],
+   "second_app_action": [
+    "none",
+    0.93
+   ],
+   "second_browser_action": [
+    "none",
+    1.0
+   ],
+   "second_volume_action": [
+    "none",
+    1.0
+   ],
+   "second_volume_scope": [
+    "system",
+    0.96
+   ],
+   "second_volume_level": [
+    "quiet",
+    0.38
+   ],
+   "second_display_action": [
+    "none",
+    0.96
+   ],
+   "second_media_action": [
+    "none",
+    1.0
+   ],
+   "second_timer_action": [
+    "none",
+    0.99
+   ],
+   "second_system_action": [
+    "none",
+    1.0
+   ]
+  }
+ },
+ "translate good morning to Polish": {
+  "one": {
+   "category": [
+    "mac_command",
+    0.72
+   ],
+   "compound": [
+    false,
+    0.94
+   ],
+   "target": [
+    "app",
+    0.79
+   ],
+   "app": [
+    "none",
+    1.0
+   ],
+   "app_action": [
+    "none",
+    0.98
+   ],
+   "browser_action": [
+    "none",
+    0.76
+   ],
+   "volume_action": [
+    "none",
+    1.0
+   ],
+   "volume_scope": [
+    "system",
+    0.98
+   ],
+   "volume_level": [
+    "quiet",
+    0.18
+   ],
+   "display_action": [
+    "none",
+    0.97
+   ],
+   "media_action": [
+    "none",
+    1.0
+   ],
+   "timer_action": [
+    "none",
+    0.97
+   ],
+   "system_action": [
+    "none",
+    1.0
+   ],
+   "highlighted": [
+    "no",
+    0.76
+   ],
+   "reach": [
+    "inside",
+    0.2
+   ]
+  },
+  "split": {
+   "first_target": [
+    "app",
+    0.84
+   ],
+   "first_app": [
+    "none",
+    1.0
+   ],
+   "first_app_action": [
+    "none",
+    0.98
+   ],
+   "first_browser_action": [
+    "none",
+    0.92
+   ],
+   "first_volume_action": [
+    "none",
+    1.0
+   ],
+   "first_volume_scope": [
+    "system",
+    0.98
+   ],
+   "first_volume_level": [
+    "quiet",
+    0.32
+   ],
+   "first_display_action": [
+    "none",
+    1.0
+   ],
+   "first_media_action": [
+    "none",
+    1.0
+   ],
+   "first_timer_action": [
+    "none",
+    1.0
+   ],
+   "first_system_action": [
+    "none",
+    1.0
+   ],
+   "second_target": [
+    "app",
+    0.65
+   ],
+   "second_app": [
+    "none",
+    1.0
+   ],
+   "second_app_action": [
+    "none",
+    0.99
+   ],
+   "second_browser_action": [
+    "none",
+    0.97
+   ],
+   "second_volume_action": [
+    "none",
+    1.0
+   ],
+   "second_volume_scope": [
+    "system",
+    0.98
+   ],
+   "second_volume_level": [
+    "quiet",
+    0.38
+   ],
+   "second_display_action": [
+    "none",
+    1.0
+   ],
+   "second_media_action": [
+    "none",
+    1.0
+   ],
+   "second_timer_action": [
+    "none",
+    1.0
+   ],
+   "second_system_action": [
+    "none",
+    1.0
    ]
   }
  }

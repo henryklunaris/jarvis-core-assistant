@@ -18,10 +18,11 @@ from pynput import keyboard
 import keys
 import memory
 import personality
+import selection
 import voice
 from brains import LLM_MODEL, quick_llm
 from conversation import START as CHAT_START, VOICES as CHAT_VOICES, Conversation
-from decisions import GATE, ask, decide, needs_hands, song_wanted, split_actions
+from decisions import GATE, about_highlighted, ask, decide, needs_hands, song_wanted, split_actions
 from dictation import SCRIBE, START as DICTATE_START, STT_MODELS, WHISPERS, Dictation, paste
 from errand import STOP, Errand
 from hands import Hands
@@ -118,6 +119,7 @@ def ask_llm(text):
 
 
 # --------------------------------------------------------------------------- One turn
+SAID_WORDS = re.compile(r"^\W*(?:(?:please|can|could|would|you)\W+)*translate\s+.+\s(?:in)?to\s+\w+\W*$", re.I)  # "translate good morning to Polish"
 misses = 0
 memory_asked = {"kind": None, "id": None, "at": 0.0}  # "What should I remember?" or "Shall I forget it?", waiting for an answer
 
@@ -228,6 +230,23 @@ def handle(text, stt_ms=None, notify=None, quiet=False, errand=None, spelled=Fal
     for k, (v, c) in ans.items():
         flag = "" if c >= GATE else "  <- below gate"
         print(f"  {k:15} {str(v):22} {c:.2f}{flag}")
+    if errand and about_highlighted(text, ans):
+        try:
+            picked = selection.grab(Hands())
+        except selection.Problem as exc:
+            picked, line = None, f"Sorry, {exc}."
+        else:
+            line = say_line("highlight_first")
+        if picked:
+            print(f"  highlighted: {len(picked.text)} letters in {picked.app.localizedName()}, {'can' if picked.editable else 'can not'} be edited")
+            misses = 0
+            errand(text, picked)
+            return
+        if not needs_hands(ans):
+            remember(text, line)
+            say(line, notify)
+            emit(notify, "Ready", line)
+            return
     song = song_wanted(text, ans)
     elsewhere = song and "spotify" not in text.lower() and last_place() in ("youtube", "netflix")  # "open YouTube", then "play me X"
     if elsewhere:
@@ -237,7 +256,7 @@ def handle(text, stt_ms=None, notify=None, quiet=False, errand=None, spelled=Fal
         errand(text)
         return
     kind, payload = ("actions", [(1, "media_named", song, "media_named", {})]) if song else decide(ans)
-    if memory.ABOUT_ME.search(text):
+    if memory.ABOUT_ME.search(text) or not song and SAID_WORDS.match(text):
         kind = "llm"
     if kind == "split":
         payload = split_actions(text, ans)
@@ -476,10 +495,10 @@ def run_voice_assistant(notify=None, controls=None, mode="ptt", mic="", auto_ent
 
     errand = Errand(lambda state, detail="": emit(notify, state, detail), chat_settings, run_command, Hands(point))
 
-    def run_errand(text):
+    def run_errand(text, picked=None):
         """Works inside an app for them. The mic stays open meanwhile, only to hear "stop"."""
         answering = errand.waiting()
-        errand.begin(text, "" if answering else earlier())
+        errand.begin(text, "" if answering else earlier(), picked)
         if not answering:
             say(say_line("on_it"), notify)
         emit(notify, "Doing it", text)

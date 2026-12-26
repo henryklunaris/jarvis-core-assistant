@@ -6,6 +6,7 @@ import os
 import random
 import sys
 import tempfile
+from types import SimpleNamespace
 from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -24,7 +25,11 @@ go back a song|set a timer for five minutes|set a timer for two and a half hours
 cancel all timers|lock the screen|put the Mac to sleep|open Spotify and turn it down|pause the music and turn on dark mode|play Bohemian Rhapsody
 play something by Queen on Spotify|play some jazz|write a note about chickens|send Anna a message saying hi|search YouTube for cats|what's the capital of France
 how tall is Everest|tell me a joke|hello there|thank you|blah fork the|close it|do that again|open it|what do you remember about me|close the tab|scroll down
-play the first one|open my downloads folder|remind me to stretch|lower the volume a bit|skip this|resume""".replace("\n", "|").split("|")]
+play the first one|open my downloads folder|remind me to stretch|lower the volume a bit|skip this|resume
+translate this to Polish|rewrite this into formal language for my email to Sam|make this shorter|fix the spelling|what does this mean|translate good morning to Polish""".replace("\n", "|").split("|")]
+
+
+PICKED = SimpleNamespace(text="hey sam", editable=True, app=SimpleNamespace(localizedName=lambda: "Notes"))
 
 
 def pack(ans):
@@ -35,9 +40,9 @@ def unpack(ans):
     return {k: tuple(v) for k, v in ans.items()}
 
 
-def do(commands, answers):
+def do(commands, answers, highlighted=False):
     """What Core would do and say for each, using saved answers. Returns {command: [what happened]}."""
-    did, out = [], {}
+    did, out, states = [], {}, []
 
     def osa(script):
         did.append(script)
@@ -48,6 +53,7 @@ def do(commands, answers):
         return "NONE", 1, 0.0
     fakes = [(memory.store, "recall", lambda text: []), (mac, "osa", osa), (mac, "sh", lambda *c: did.append(" ".join(c))), (mac, "quick_llm", llm), (assistant, "quick_llm", llm),
              (assistant, "spotify_find", lambda wanted: (did.append(f"finds {wanted} on Spotify"), ("Track", "Artist"))[1]),
+             (assistant.selection, "grab", lambda hands: PICKED if highlighted else None),
              (assistant, "speak", lambda line: 0), (timers, "prepare_reminder", lambda *a: None), (timers.time, "sleep", lambda s: None),
              (assistant, "ask", lambda text, questions=None: unpack(answers[text]["one"])),
              (decisions, "ask", lambda text, questions=None: unpack(answers[text]["split"]))]
@@ -62,8 +68,8 @@ def do(commands, answers):
         for c in commands:
             did.clear()
             assistant.misses = 0
-            again = assistant.handle(c, None, lambda *a: None, False, lambda text: did.append(f"works inside an app: {text}"))
-            said = [] if any(d.startswith("works inside") for d in did) else ["asks them to repeat it"] if again else []
+            again = assistant.handle(c, None, lambda state, detail="": states.append(detail), False, lambda text, picked=None: did.append(f"{'changes the highlighted text' if picked else 'works inside an app'}: {text}"))
+            said = ["asks them to highlight it first"] if states[-1:] == [assistant.say_line("highlight_first")] else [] if any(d.startswith("works inside") for d in did) else ["asks them to repeat it"] if again else []
             out[c] = list(did) + [f"timers: {len(timers.TIMERS)}"] * bool(timers.TIMERS) + said
         timers.TIMERS.clear()
         assistant.recent.clear()

@@ -37,6 +37,8 @@ Dictation: say "Hey Core, transcribe" and a little waveform bubble shows at the 
 
 The **Personality** tab changes how Core talks and what he knows about you. It saves to `personality.json`, which is gitignored.
 
+Highlight some text in any app and say "Hey Core, translate this to Polish" or "rewrite this formally for my email to Sam", or just ask in a live chat. The new version replaces the old one, and Cmd+Z brings it back. If the text can't be edited, like on a web page, the new version goes on your clipboard. "What does this mean?" gets a spoken answer. The highlighted text goes to the brain you picked.
+
 The **Memory** tab shows what you've asked him to remember, like "Hey Core, remember that I like my coffee black". Say "forget that" or use the tab to delete one. Memories live in a local Qdrant database in `~/Library/Application Support/Core/memory`, and a small model (about 64 MB, downloaded once) finds the ones that fit what you're asking.
 
 Recordings of ignored phrases and failed dictations are deleted after 7 days, and so are old days in `core.log`. The Home page's totals are kept in `totals.json`. Change that under **Privacy**.
@@ -181,6 +183,7 @@ Below 0.65 confidence it asks you to say it again, twice in a row and it gives u
 - `apps.json` the apps Core can control
 - `errand.py` runs a "Hey Core" request that needs steps inside an app
 - `hands.py` clicking and typing inside apps, with its safety checks, and `halo.py` the glowing ring
+- `selection.py` reads the text you've highlighted and swaps in the new version
 - `paths.py` where dictations, recordings and the log are kept
 - `memory.py` what you asked him to remember, and finding it again
 - `personality.py` how he talks and what he knows about you

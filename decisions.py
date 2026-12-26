@@ -52,6 +52,11 @@ QUESTIONS = {
                                   "cancel": "stop or cancel a timer", "none": None}},
     "system_action": {"type": "choice", "instructions": "What should happen to the computer?",
                       "criteria": {"lock": None, "sleep": None, "none": None}},
+    "highlighted": {"type": "choice", "instructions": "The user may have some text highlighted on screen. Do they want something done with that text?",
+                    "criteria": {"yes": "translate, rewrite, reword, shorten, expand, correct, change the tone of, format, explain or summarise it, "
+                                        "without the request itself saying which words, like 'translate to French', 'make it sound nicer', 'fix the typos' or 'what does this mean'",
+                                 "no": "control the Mac, an app, music, volume or a timer, ask a general question, write something new, or work on words that are said in the request, "
+                                       "like 'how do you say hello in French'"}},
     "reach": {"type": "choice", "instructions": "Which kind of control covers everything the request asks for?",
               "criteria": {"simple": "only basic controls: open, quit, hide, minimise or switch to an app, open a website or a new tab, play, pause, resume, skip or "
                                      "go back in music without naming what to play, volume, dark mode, timers, reminders, lock, sleep",
@@ -65,7 +70,7 @@ def split_questions():
     out = {}
     for slot, word in (("first", "FIRST"), ("second", "SECOND")):
         for k, q in QUESTIONS.items():
-            if k in ("category", "compound", "reach"):
+            if k in ("category", "compound", "reach", "highlighted"):
                 continue
             out[f"{slot}_{k}"] = {**q, "instructions": f"Considering ONLY the {word} action the user asks for: {q['instructions']}"}
     return out
@@ -194,6 +199,25 @@ def needs_hands(ans):
         return False
     a = pick_action(ans)
     return ans["compound"][0] or not a or not a[1].startswith(("browser_", "timer_"))
+
+
+THIS = r"(?:(?:this|that|the|my|these)\s+(?:selected\s+|highlighted\s+)?(?:text|words?|bit|part|sentence|paragraph|message|email|selection)|this|that|it|these)"
+TO_TEXT = re.compile(  # said this plainly, it can't mean anything else
+    r"^\W*(?:(?:please|can|could|would|you|now|and|then|just|ok|okay|also|core|hey)\W+)*(?:"
+    rf"translate\s+(?:{THIS}\s+)?(?:back\s+)?(?:in)?to\s+\w+"
+    rf"|(?:re-?\s?write|re-?\s?word|re-?\s?phrase|proof-?\s?read|shorten|summari[sz]e)(?:\s+{THIS}\b|\s+(?:in|into|as|so|to|for|more)\b|\W*$)"
+    r"|(?:fix|correct|check)\s+(?:the|my|any|all the)\s+(?:spelling|grammar|typos|punctuation|mistakes)"
+    rf"|(?:make|turn)\s+{THIS}\s+(?:sound\b|(?:a (?:bit|little)\s+)?(?:more|less)\s+(?:formal|casual|friendly|polite|professional|personal|concise|direct|relaxed)"
+    r"|(?:a (?:bit|little)\s+)?(?:shorter|longer|formal|friendlier|professional|politer|clearer|simpler)|into (?:a list|bullet))"
+    r")", re.I)
+
+
+def about_highlighted(text, ans):
+    """True when it's something to do with the text they've highlighted."""
+    if TO_TEXT.match(text):
+        return True
+    choice, sure = ans.get("highlighted", ("no", 1))
+    return choice == "yes" and sure >= GATE and not (ans["reach"][0] == "simple" and pick_action(ans))
 
 
 def pick_action(ans):

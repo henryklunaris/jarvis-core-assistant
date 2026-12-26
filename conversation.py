@@ -14,7 +14,9 @@ import sounddevice as sd
 import hands
 import memory
 import personality
+import selection
 from brains import LLM_URL, BrainError, make_brain
+from decisions import TO_TEXT
 
 MIC_RATE, VOICE_RATE = 16000, 24000
 MIC_BLOCK = 640  # 40ms, Fish wants 20 to 100ms at a time
@@ -58,11 +60,12 @@ class Conversation:
         """get_settings() -> dict with fish_key, llm_key, llm_model, brain, voice and mic.
         take_over(text) -> True when what was said means the chat should step aside, like "transcribe".
         reach is a hands.Hands, for clicking and typing inside apps."""
-        self.reach, self.tools = reach, TOOLS + memory.TOOLS + (hands.TOOLS if reach else [])
+        self.reach, self.tools = reach, TOOLS + memory.TOOLS + (hands.TOOLS + selection.TOOLS if reach else [])
         self.take_over, self.plan, self.turns = take_over, None, collections.deque(maxlen=KEEP_TURNS)
         self.notify, self.get_settings, self.run_command, self.on_end = notify, get_settings, run_command, on_end
         self.active = False
         self.told, self.to_forget = set(), None  # memories the plan already has, and the one waiting for a yes
+        self.picked = None  # the text they've highlighted
         self.lock = threading.Lock()
 
     # ------------------------------------------------------------------ start and stop
@@ -356,7 +359,7 @@ class Conversation:
                 self.caught_up = True
         new = [r for r in self._recall(turn) if (r["id"], r["updated"]) not in self.told]  # a plan keeps what it was told before
         self.told |= {(r["id"], r["updated"]) for r in new}
-        text = "\n".join([f"({n})" for n in notes + ([memory.as_notes(new)] if new else [])] + [turn.text])
+        text = "\n".join([f"({n})" for n in notes + ([memory.as_notes(new)] if new else []) + self._highlighted(turn)] + [turn.text])
         t, first = time.time(), []
 
         def say(piece):
@@ -440,6 +443,10 @@ class Conversation:
                 return
             self._send(turn, "Your plan isn't answering, so I've switched to OpenRouter. ")
         system = {"role": "system", "content": "\n\n".join(filter(None, [self._persona(), memory.as_notes(self._recall(turn))]))}
+        picked = self._highlighted(turn)
+        if picked:  # right beside what they asked, which is where it works best
+            with self.lock:
+                turn.messages[0]["content"] = f"({picked[0]})\n\n{turn.text}"
         with self.lock:
             past = [{**m, "content": "(an old look at the screen)"} if m["role"] == "tool" and len(m["content"]) > 500 else dict(m)
                     for t in list(self.turns) if t is not turn for m in t.messages]
@@ -475,11 +482,42 @@ class Conversation:
             return
         self._finish(turn, text)
 
+    def _highlighted(self, turn):
+        """The text they've highlighted, fetched for the brain when it sounds like that's what they mean. [] if not."""
+        if not self.reach or not selection.MAYBE.search(turn.words) or turn.text != turn.words:
+            return []
+        while not turn.committed.wait(0.05):  # only once they've really finished talking
+            if turn.cancelled.is_set() or self.ending:
+                return []
+        try:
+            with self.reach.lock:
+                found = selection.grab(self.reach)
+        except Exception as exc:
+            return [f"Highlighted text couldn't be read: {exc}."]
+        print(f"  highlighted: {len(found.text) if found else 0} letters")
+        if not found:
+            return ["Nothing is highlighted right now. If they mean some text, ask them to highlight it first."]
+        self.picked = found
+        return [f"{found.as_notes()}\n{selection.CHANGE if TO_TEXT.match(turn.words) else selection.HINT}"]
+
     def _recall(self, turn):
         words = turn.words
         if len(words.split()) < 4:  # "and my brother?" needs what came before it
             words = " ".join([*(t.words for t in list(self.turns)[-2:] if t is not turn), words])
         return memory.store.recall(words)
+
+    def _selection_tool(self, name, arguments, cancelled):
+        self.notify("Doing it", "Reading what you highlighted" if name == "read_selection" else "Swapping it in")
+        with self.reach.lock:
+            try:
+                if name == "read_selection":
+                    self.picked = selection.grab(self.reach)
+                    return self.picked.as_notes() if self.picked else "Nothing is highlighted. If they meant some text, ask them to highlight it first."
+                if not self.picked:
+                    return "Use read_selection first."
+                return selection.replace(self.reach, self.picked, str(arguments.get("text") or ""), cancelled)
+            finally:
+                self.reach.point(None, False)
 
     def _memory_tool(self, name, arguments):
         turn = self.current
@@ -536,6 +574,16 @@ class Conversation:
             print(f"  hands: {name} {[k for k in arguments]} -> {result.split(chr(10))[0][:60]!r}  {int((time.time() - t) * 1000)}ms")
             self.last_heard = time.time()
             return result
+        if self.reach and name in selection.TOOL_NAMES:
+            try:
+                result = self._selection_tool(name, json.loads(call["function"]["arguments"] or "{}"), lambda: self.ending or stopped())
+            except ValueError:
+                result = "Nothing was changed: that came through incomplete, so it may be too long. Tell them to try a shorter piece."
+            except Exception as exc:
+                result = f"Not done: {exc}."
+            print(f"  selection: {name} -> {result.split(chr(10))[0][:70]!r}")
+            self.last_heard = time.time()
+            return result
         if name in memory.TOOL_NAMES:
             try:
                 result = self._memory_tool(name, json.loads(call["function"]["arguments"] or "{}"))
@@ -565,7 +613,7 @@ class Conversation:
         t, first = time.time(), None
         text, calls = "", {}
         with requests.post(LLM_URL, headers={"Authorization": f"Bearer {self.settings['llm_key']}"}, stream=True, timeout=(5, 30),
-                           json={"model": self.settings["llm_model"], "messages": messages, "tools": self.tools, "max_tokens": 700,
+                           json={"model": self.settings["llm_model"], "messages": messages, "tools": self.tools, "max_tokens": 4000,
                                  "stream": True}) as r:
             if not r.ok:
                 raise RuntimeError(f"OpenRouter said {r.status_code}: {r.text[:200]}")
