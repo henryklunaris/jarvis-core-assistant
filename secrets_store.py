@@ -7,7 +7,7 @@ from dotenv import load_dotenv
 load_dotenv()  # so a .env works from the app bundle too, not just the terminal
 
 
-SERVICE = "com.jevsiri.keys"
+SERVICE = "com.jevsiri.keys"  # the old name, kept because your saved keys are under it
 KEY_NAMES = ("TYPESAFE_API_KEY", "FISH_AUDIO_API_KEY", "OPENROUTER_API_KEY", "OPENAI_API_KEY")
 OPTIONAL = ("OPENAI_API_KEY",)  # only used for dictation, straight to OpenAI instead of OpenRouter
 

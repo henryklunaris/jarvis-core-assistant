@@ -1,4 +1,4 @@
-"""Entry point for the app bundle: same as `python siri.py --ui`, with output saved to core.log."""
+"""Entry point for the app bundle: same as `python assistant.py --ui`, with output saved to core.log."""
 import sys
 
 from paths import LOG_FILE

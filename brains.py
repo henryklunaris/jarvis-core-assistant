@@ -27,6 +27,9 @@ CODEX_OFF = ("shell_tool", "unified_exec", "computer_use", "browser_use", "brows
 TOKEN = secrets.token_hex(24)
 
 
+LLM_MODEL = "anthropic/claude-haiku-4.5"  # on OpenRouter, for quick questions and as the backup brain
+
+
 class BrainError(Exception):
     pass
 

@@ -40,8 +40,8 @@ class WaveView(NSView):
         bounds = self.bounds()
         NSColor.colorWithWhite_alpha_(0.08, 0.9).setFill()
         NSBezierPath.bezierPathWithRoundedRect_xRadius_yRadius_(bounds, HEIGHT / 2, HEIGHT / 2).fill()
-        siri = sys.modules.get("siri")
-        levels = list(getattr(siri, "MIC_LEVELS", ()))[-BARS:]  # siri may still be loading, and an error here kills the app
+        assistant = sys.modules.get("assistant")
+        levels = list(getattr(assistant, "MIC_LEVELS", ()))[-BARS:]  # it may still be loading, and an error here kills the app
         levels = [0.0] * (BARS - len(levels)) + levels
         gap, bar_w = 3.0, 3.0
         left = (bounds.size.width - BARS * (bar_w + gap) + gap) / 2

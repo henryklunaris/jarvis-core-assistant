@@ -127,10 +127,10 @@ Use Claude Code (the terminal, or the Code tab in the desktop app). The chat sid
 Useful for seeing the Jev trace (every question, answer and confidence per turn):
 
 ```bash
-.venv/bin/python siri.py               # hold right Option mode, trace prints to the terminal
-.venv/bin/python siri.py --wake        # Hey Core mode, always listening
-.venv/bin/python siri.py --text "open spotify and turn it down"   # one turn, no mic
-.venv/bin/python siri.py --ui          # same as the app, but shows as "Python" in the Dock
+.venv/bin/python assistant.py               # hold right Option mode, trace prints to the terminal
+.venv/bin/python assistant.py --wake        # Hey Core mode, always listening
+.venv/bin/python assistant.py --text "open spotify and turn it down"   # one turn, no mic
+.venv/bin/python assistant.py --ui          # same as the app, but shows as "Python" in the Dock
 ```
 
 Keys can also go in a `.env` file in this folder (`TYPESAFE_API_KEY`, `FISH_AUDIO_API_KEY`, `OPENROUTER_API_KEY`, `OPENAI_API_KEY`). A key in `.env` takes priority over the one saved in the Keychain.
@@ -168,11 +168,16 @@ Below 0.65 confidence it asks you to say it again, twice in a row and it gives u
 
 ## Files
 
-- `siri.py` all the logic: questions, actions, replies, Whisper, Fish, LLM fallback
+- `assistant.py` runs everything: the microphone, "Hey Core", Whisper, and each request from start to finish
+- `decisions.py` works out what a command means, with Jev. `ask()` is the one place to swap in something else
+- `mac.py` what he can do on the Mac: apps, websites, volume, dark mode and Spotify
+- `voice.py` his set replies, and saying them with Fish
+- `timers.py` timers and reminders
+- `keys.py` the API keys while he's running
 - `conversation.py` live conversations with Fish Live 3
 - `brains.py` runs chats on your Claude or ChatGPT plan
 - `character.py` and `assets/character.html` the character in the corner
-- `apps.json` the apps Jev can control
+- `apps.json` the apps Core can control
 - `errand.py` runs a "Hey Core" request that needs steps inside an app
 - `hands.py` clicking and typing inside apps, with its safety checks, and `halo.py` the glowing ring
 - `paths.py` where dictations, recordings and the log are kept
@@ -188,4 +193,4 @@ Below 0.65 confidence it asks you to say it again, twice in a row and it gives u
 
 ## Change the voice
 
-`VOICE_ID` at the top of `siri.py`. Find voices at [https://fish.audio/?fpr=henryk](https://fish.audio/?fpr=henryk) open one and copy its ID from the page link. Her replies re-render in the new voice automatically on the next launch.
+`VOICE_ID` at the top of `voice.py`. Find voices at [https://fish.audio/?fpr=henryk](https://fish.audio/?fpr=henryk) open one and copy its ID from the page link. Her replies re-render in the new voice automatically on the next launch.

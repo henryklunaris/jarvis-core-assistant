@@ -1,4 +1,4 @@
-"""Native macOS window for the Jev voice assistant: status on top, sidebar tabs for the dictionary, apps, history and keys."""
+"""Core's window: status on top, sidebar tabs for the dictionary, apps, history and keys."""
 import json
 import os
 import re
@@ -128,7 +128,7 @@ def button(title, target, action, frame):
 
 
 def app_key(name):
-    return re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")  # "Claude Code" -> claude_code, what Jev matches on
+    return re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")  # "Claude Code" -> claude_code, what the decisions match on
 
 
 class ClickAwayView(NSView):
@@ -691,10 +691,10 @@ class AppDelegate(NSObject):
     @objc.python_method
     def _level(self, pose):
         """How loud it is right now, 0 to 1, or -1 when there's nothing to follow."""
-        chat, siri = sys.modules.get("conversation"), sys.modules.get("siri")
+        chat, assistant = sys.modules.get("conversation"), sys.modules.get("assistant")
         if chat and max(chat.LEVELS.values()) > 0:
             return chat.LEVELS["out" if pose == "talking" else "in"]
-        mic = getattr(siri, "MIC_LEVELS", None)
+        mic = getattr(assistant, "MIC_LEVELS", None)
         if pose == "listening" and mic:
             return min(1.0, (mic[-1] / 0.08) ** 0.5)
         return -1
@@ -1065,8 +1065,8 @@ class AppDelegate(NSObject):
                 self.settings_message.setTextColor_(NSColor.systemRedColor())
                 self.settings_message.setStringValue_(f"Still needed: {names}")
                 return
-            from siri import reload_keys
-            reload_keys()
+            import keys
+            keys.reload()
             self.settings_message.setTextColor_(NSColor.secondaryLabelColor())
             self.settings_message.setStringValue_("Saved")
             self._start_worker()
@@ -1102,7 +1102,7 @@ class AppDelegate(NSObject):
 
     @objc.python_method
     def _run_assistant(self):
-        from siri import run_voice_assistant
+        from assistant import run_voice_assistant
         try:
             run_voice_assistant(self.notify, self.controls, self.mode, self.mic, self.auto_enter, self.chat_voice, self.tts_model,
                                 self.brain, self.stt_model, self.point, self.whisper)
@@ -1161,8 +1161,8 @@ class AppDelegate(NSObject):
         )
 
     def tick_(self, _timer):
-        siri = sys.modules.get("siri")
-        timers = siri.timer_snapshot()[:3] if hasattr(siri, "timer_snapshot") else []  # siri may still be loading
+        clock = sys.modules.get("timers")
+        timers = clock.timer_snapshot()[:3] if hasattr(clock, "timer_snapshot") else []  # it may still be loading
         for i, (name_view, time_view) in enumerate(self.timer_rows):
             name_view.setHidden_(i >= len(timers))
             time_view.setHidden_(i >= len(timers))

@@ -33,7 +33,7 @@ VOICES = (("Jarvis", "05b36da8574341d0803391491850db20"), ("Owen", "a47bfeff3bc1
           ("Nora", "ea43bb2019214265a675f69fe4bcc14e"), ("Marco", "b905eff67d954eb7bbe0754e6e62b3ea"),
           ("Milo", "f022291776c7474eb71403c454142ba6"), ("Jonah", "c2bc3b0c9c7943f3a49e5b7cdb730792"),
           ("Harper", "95df3b76803249da8b36795a55e9a535"), ("Ethan", "283c705d24334216964ff9ec67c6b987"),
-          ("The old Jev voice", "9a9cf47702da476aa4629e2506d4a857"))
+          ("The original voice", "9a9cf47702da476aa4629e2506d4a857"))
 TOOLS = [
     {"type": "function", "function": {
         "name": "mac_command",
