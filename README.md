@@ -6,7 +6,7 @@ A voice assistant for your Mac. Say "Hey Core" or hold right Option, say a thing
 - **Fish Audio Live 3** holds real conversations: it listens while it talks, so you can interrupt
 - **Fish Audio S3 Pro** speaks the quick command replies, with emotion tags like `[chuckling]` and `[sighing]`
 - **Whisper** (local, faster-whisper) turns your voice into text when using the command option
-- An LLM writes the replies in a conversation, or answers when Jev says you asked a question
+- **Your Claude or ChatGPT plan** can be the brain in conversations, so there's no extra bill for it. Or use Claude Haiku through OpenRouter, which also answers quick questions
 
 **Mac only.** Works on macOS Sequoia and Tahoe. It controls the Mac through AppleScript and the Keychain, so it won't run on Windows or Linux.
 
@@ -22,7 +22,7 @@ Drag Core to move it, and right click it to minimise it, start transcribing, hid
 
 ### Use your Claude or ChatGPT plan
 
-Open the **Brain** tab, press **Connect** and pick a plan under **Use**. Core runs the official [Claude Code](https://code.claude.com/docs/en/setup) or [Codex](https://learn.chatgpt.com/docs/codex/cli) app on your Mac with your own login, and never sees your password. Chats count towards your plan's limits, and if it stops answering, Core uses OpenRouter for the rest of that chat.
+Open the **Brain** tab, press **Connect** and pick a model under **Use**: Sonnet or Haiku on a Claude plan, or GPT-6 Luna on a ChatGPT plan. Core runs the official [Claude Code](https://code.claude.com/docs/en/setup) or [Codex](https://learn.chatgpt.com/docs/codex/cli) app on your Mac with your own login, and never sees your password. Chats count towards your plan's limits, and if it stops answering, Core uses OpenRouter for the rest of that chat.
 
 ### Talk to Claude Code without leaving your game
 
@@ -64,7 +64,7 @@ To fix words it gets wrong, open the **Dictionary** tab in the window: add a wor
 
 **Privacy note:** dictation and conversations are optional, and they're the two features that send your voice off your Mac. During a conversation, everything your mic hears goes to Fish Audio, and the text goes to Claude Haiku through OpenRouter, or to Anthropic or OpenAI if you use your plan. It's also written to `~/Library/Application Support/Core/core.log`. For dictation, the audio between "transcribe" and "stop transcribing" is uploaded to Fish Audio along with your dictionary words. It only goes to OpenAI, directly or through OpenRouter, if you pick that model or Fish can't answer. What you write in Personality is sent with your chats and questions, and so are any memories that fit what you asked. When you ask for something inside an app, the names and text showing in that window go to the brain you picked too. Replies from a linked Claude chat go to OpenRouter to be summed up. If you don't want your audio leaving your Mac, just don't use either one. Everything else Core hears is transcribed locally by Whisper, and only the text of your commands after "Hey Core" is sent to TypeSafe, or to Claude Haiku through OpenRouter if TypeSafe isn't answering.
 
-Anything that isn't a command ("who wrote Hamlet") goes to Claude Haiku via OpenRouter and gets spoken back.
+Anything that isn't a command ("who wrote Hamlet") goes to Claude Haiku via OpenRouter and gets spoken back, even if your conversations run on a plan.
 
 ## What you need
 
@@ -74,8 +74,9 @@ Anything that isn't a command ("who wrote Hamlet") goes to Claude Haiku via Open
 - Three API keys:
   - **TypeSafe (Jev):** [https://typesafe.ai](https://typesafe.ai)
   - **Fish Audio:** [https://fish.audio/?fpr=henryk](https://fish.audio/?fpr=henryk). Sign in, then create a key on the API keys page in your account. Command replies use the free `s3-pro-free` model. Conversations need API credit.
-  - **OpenRouter:** [https://openrouter.ai](https://openrouter.ai), answers questions and does dictation
+  - **OpenRouter:** [https://openrouter.ai](https://openrouter.ai), answers quick questions, and is the backup for conversations and dictation
   - **OpenAI (optional):** [https://platform.openai.com](https://platform.openai.com), sends backup dictation straight to OpenAI instead of through OpenRouter
+- **Optional:** a Claude or ChatGPT plan with Claude Code or Codex installed, to run conversations on your plan
 
 ### Don't have Python?
 
@@ -161,7 +162,8 @@ Below 0.65 confidence it asks you to say it again, twice in a row and it gives u
 - **Fish Audio command replies:** $0 with `s3-pro-free`, under Fish's fair use rules. The paid `s3-pro` is $15 per million characters.
 - **Jev:** $0.042 per million input tokens, output free. One command is about $0.00004, a two part command about $0.00011.
 - **Whisper:** free, runs on your Mac.
-- **OpenRouter (questions only):** Claude Haiku, about $0.0002 per answer.
+- **Conversation brain:** nothing extra on your Claude or ChatGPT plan, it counts towards your plan's limits. Fish's $1 per hour is separate.
+- **OpenRouter:** Claude Haiku, about $0.0002 per quick question. Conversations use it too if you don't connect a plan, and so do linked chat summaries.
 
 ## Troubleshooting
 
