@@ -12,6 +12,8 @@ BLOCKED = {"com.apple.Terminal", "com.googlecode.iterm2", "dev.warp.Warp-Stable"
            "com.apple.systempreferences", "com.apple.Passwords", "com.apple.keychainaccess", "com.1password.1password",
            "com.agilebits.onepassword7", "com.bitwarden.desktop", "com.lastpass.LastPass", "com.apple.SecurityAgent", "com.lunaris.core"}
 NOTE_APPS = {"com.apple.Notes", "com.apple.TextEdit"}  # a new line can't send anything here
+EMAIL = re.compile(r"^message body\b", re.I)  # what Gmail and Outlook call the box you write in, where Enter is only a new line
+BREAK = "\u23ce"  # how a new line in an email is shown to the brain
 PLAIN_ENTER = NOTE_APPS | {"com.apple.finder"}
 # Clicking anything named like this needs a yes first
 RISKY = re.compile(r"\b(?:send|post|publish|tweet|share|submit|buy|pay|purchase|order|check ?out|subscribe|unsubscribe|donate|transfer|book|reserve|"
@@ -65,6 +67,15 @@ def overlaps(a, b):
     return a[0] < b[0] + b[2] and b[0] < a[0] + a[2] and a[1] < b[1] + b[3] and b[1] < a[1] + a[3]
 
 
+def takes_lines(app, box):
+    """Whether Enter only makes a new line in this box. Anywhere else it could send what's there."""
+    return app.bundleIdentifier() in NOTE_APPS or box.kind == "text box" and bool(EMAIL.search(box.name))
+
+
+def spaces(text):
+    return text.replace("\xa0", " ")  # web pages use a special space here and there
+
+
 class Item:
     def __init__(self, element, kind, name, frame, secret=False, focused=False, value=""):
         self.element, self.kind, self.name, self.frame = element, kind, name, frame
@@ -72,6 +83,7 @@ class Item:
 
     def line(self, number):
         extra = " (password box, off limits)" if self.secret else f" containing \"{self.value}\"" if self.value else ""
+        extra += " (blank lines are kept, but don't show here)" if BREAK in extra else ""
         return f"{number} {self.kind} {self.name and chr(34) + self.name + chr(34) or '(no name)'}{extra}{' (typing here)' if self.focused else ''}"
 
 
@@ -256,6 +268,8 @@ class Hands:
             name = tidy(value, 160) or name
         secret = got.get("AXSubrole") == "AXSecureTextField" or kind in TYPEABLE and bool(SECRET.search(name))
         shown = tidy(value) if kind in TYPEABLE | {"menu button"} and not secret else {1: "on", 0: "off"}.get(value, "") if kind in ("checkbox", "option", "switch") else ""
+        if shown and kind == "text box" and EMAIL.search(name):
+            shown = tidy(re.sub(r"\n", f" {BREAK} ", value), 1500)  # all of it, so he can check how it's laid out
         return Item(element, kind, name, frame, secret, bool(got.get("AXFocused")) and kind in TYPEABLE, shown)
 
     @staticmethod
@@ -384,7 +398,7 @@ class Hands:
         item = self.items.get(int(number)) if number not in (None, "") else None
         if number not in (None, "") and not item:
             return "That number is out of date, so nothing was done. Here's the latest:\n" + self.look()
-        before = getattr(self, "seen", None)
+        before, self.joined = getattr(self, "seen", None), False
         if name == "click_in_app":
             if not item:
                 raise RuntimeError("Say which number to click")
@@ -403,6 +417,8 @@ class Hands:
             return "No such tool."
         if stopped:
             return stopped
+        if self.joined:
+            did += ", but all on one line, because Enter could send it here. Tell them that"
         self.point(None, False)
         time.sleep(0.6)
         try:
@@ -543,6 +559,34 @@ class Hands:
         """Highlights part of what's in a box. Positions count the way macOS does, where an emoji is two."""
         return AX.AXUIElementSetAttributeValue(box, "AXSelectedTextRange", AX.AXValueCreate(AX.kAXValueCFRangeType, (start, length))) == 0
 
+    def _highlight(self, app, box, before, find, after, email):
+        """Highlights find, which sits between before and after. True once those really are the words highlighted."""
+        def picked():
+            got = spaces(str(attribute(box, "AXSelectedText") or ""))
+            return got == find or email and "".join(got.split()) == "".join(find.split())
+
+        def settle():
+            for _ in range(3 if email else 7):
+                time.sleep(0.05)
+                if picked():
+                    return True
+            return False
+        start, length, last = (len(t.encode("utf-16-le")) // 2 for t in (before, find, find[-1]))
+        # browsers don't count some of an email's line breaks, so look a little earlier for each one
+        for early in range(before.count("\n") + 1 if email else 1):
+            for shorter in range(find.count("\n") + 1 if email else 1):
+                if not self._select(box, start - early, length - shorter):
+                    raise RuntimeError("this app doesn't let Core highlight text")
+                if not settle():
+                    continue
+                if email and after.startswith("\n"):  # or the line break after it gets highlighted too
+                    self._select(box, start - early, length - shorter - last)
+                    time.sleep(0.1)
+                    self._press(app, 124, Quartz.kCGEventFlagMaskShift)
+                    return settle()
+                return True
+        return False
+
     def _go_to_end(self, app, box, text):
         """Notes get added to at the end, on a new line, never on top of what's there."""
         written = str(attribute(box.element, "AXValue") or "")
@@ -566,19 +610,22 @@ class Hands:
         box = self._focused()
         if not box or box.secret or box.element != item.element:
             raise RuntimeError("the text box didn't take the click")
-        written = str(attribute(box.element, "AXValue") or "")
+        email = bool(EMAIL.search(box.name))
+        if email:
+            find, replace = (re.sub(rf" ?{BREAK} ?", "\n", t) for t in (find, replace))
+        written = spaces(str(attribute(box.element, "AXValue") or ""))
         if written.count(find) != 1:
             raise RuntimeError(f"{find[:60]!r} is in there {written.count(find)} times, so copy a longer bit exactly as it's written" if find in written
                                else f"{find[:60]!r} isn't in there, copy it exactly as it's written")
         before, after = written.split(find)
-        if not self._select(box.element, len(before.encode("utf-16-le")) // 2, len(find.encode("utf-16-le")) // 2):
-            raise RuntimeError("this app doesn't let Core highlight text")
-        time.sleep(0.35)  # long enough to see what's about to change
-        if attribute(box.element, "AXSelectedText") != find:
+        if not self._highlight(app, box.element, before, find, after, email):
             raise RuntimeError("the wrong words got highlighted, so nothing was changed")
+        time.sleep(0.35)  # long enough to see what's about to change
         if cancelled():
             return "Cancelled, don't do it."
-        replace = replace if app.bundleIdentifier() in NOTE_APPS else " ".join(replace.split())  # elsewhere a new line could send it
+        if not takes_lines(app, box):
+            self.joined = "\n" in replace.strip()
+            replace = " ".join(replace.split())
         if replace:
             for i in range(0, len(replace), 4):  # finishes even if they say stop, so it isn't left half changed
                 self._letters(app, replace[i:i + 4])
@@ -586,11 +633,14 @@ class Hands:
         else:
             self._press(app, 51, 0)  # delete
         time.sleep(0.2)
-        if str(attribute(box.element, "AXValue") or "") != before + replace + after:
+        now, wanted = spaces(str(attribute(box.element, "AXValue") or "")), before + replace + after
+        if now != wanted and not (email and now.split() == wanted.split()):  # web pages count blank lines their own way
             raise RuntimeError("it didn't come out quite as asked, so look at the text before doing anything else")
 
     def _write(self, app, box, text, cancelled):
-        lines = text.split("\n") if app.bundleIdentifier() in NOTE_APPS else [" ".join(text.split())]  # elsewhere a new line could send it
+        lines = text.split("\n")
+        if not takes_lines(app, box):
+            self.joined, lines = "\n" in text.strip(), [" ".join(text.split())]
         if SEARCH.search(box.name) or attribute(box.element, "AXSubrole") == "AXSearchField":
             self._press(app, 0, Quartz.kCGEventFlagMaskCommand)  # select all, so a search replaces the old one
         for n, line in enumerate(lines):
@@ -675,10 +725,11 @@ TOOLS = [
          double={"type": "boolean", "description": "Double click, for opening files and folders"}),
     tool("change_text", "Change or remove part of what's already written in a text box or note, and leave the rest alone. Highlights those words and types over them.",
          ("number", "find", "replace"), number={**NUMBER, "description": "The text box's number"},
-         find={"type": "string", "description": "The words to change, copied exactly from the text. Just enough to be the only match"},
+         find={"type": "string", "description": f"The words to change, copied exactly from the text. Just enough to be the only match. {BREAK} in an email is a new line"},
          replace={"type": "string", "description": "What to put there instead, empty to remove them"}),
     tool("type_in_app", "Type new text into a text box. In a note that already has text it's added at the end. Returns what the app shows afterwards.", ("text",),
-         number={**NUMBER, "description": "The text box's number, always give it first. Leave out to type where the cursor is"}, text={"type": "string"},
+         number={**NUMBER, "description": "The text box's number, always give it first. Leave out to type where the cursor is"},
+         text={"type": "string", "description": "For an email, put a blank line after the greeting, between short paragraphs and before the sign-off, and the name on its own line"},
          enter={"type": "boolean", "description": "Press Enter afterwards, e.g. to search"}),
     tool("press_key", "Press one key: " + ", ".join(KEYS) + ".", ("key",), key={"type": "string", "enum": list(KEYS)}),
     tool("scroll_app", "Scroll the app in front.", ("direction",), direction={"type": "string", "enum": ["down", "up"]}),

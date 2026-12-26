@@ -5,7 +5,7 @@ A voice assistant for your Mac. Say "Hey Core" or hold right Option, say a thing
 - **Jev** (TypeSafe) makes every decision in one call, $0.00004 per request
 - **Fish Audio Live 3** holds real conversations: it listens while it talks, so you can interrupt
 - **Fish Audio S3 Pro** speaks the quick command replies, with emotion tags like `[chuckling]` and `[sighing]`
-- **Whisper** (local, faster-whisper) turns your voice into text
+- **Whisper** (local, faster-whisper) turns your voice into text when using the command option
 - An LLM writes the replies in a conversation, or answers when Jev says you asked a question
 
 **Mac only.** Works on macOS Sequoia and Tahoe. It controls the Mac through AppleScript and the Keychain, so it won't run on Windows or Linux.
@@ -21,9 +21,11 @@ Click the character in the bottom right corner, or say "Hey Core, let's talk". T
 Drag Core to move it, and right click it to minimise it, start transcribing, hide the words beside it or switch character. Say "transcribe" in the middle of a chat and the chat hangs up while you dictate, then picks up where it left off.
 
 ### Use your Claude or ChatGPT plan
+
 Open the **Brain** tab, press **Connect** and pick a plan under **Use**. Core runs the official [Claude Code](https://code.claude.com/docs/en/setup) or [Codex](https://learn.chatgpt.com/docs/codex/cli) app on your Mac with your own login, and never sees your password. Chats count towards your plan's limits, and if it stops answering, Core uses OpenRouter for the rest of that chat.
 
 ### Talk to Claude Code without leaving your game
+
 Link a Claude Code chat and what you dictate goes straight to it, whatever app is in front.
 
 1. Install tmux (`brew install tmux`) and add this to `~/.zshrc`, with the path to this folder: `source /path/to/core/linked/claude.zsh`
@@ -71,8 +73,6 @@ Anything that isn't a command ("who wrote Hamlet") goes to Claude Haiku via Open
   - **OpenRouter:** [https://openrouter.ai](https://openrouter.ai), answers questions and does dictation
   - **OpenAI (optional):** [https://platform.openai.com](https://platform.openai.com), sends backup dictation straight to OpenAI instead of through OpenRouter
 
-
-
 ### Don't have Python?
 
 Check in Terminal:
@@ -85,8 +85,6 @@ If that prints a version, you're set. If not, pick one:
 
 - **Easiest:** download the macOS installer from [python.org/downloads](https://www.python.org/downloads/) and run it.
 - **With Homebrew:** `brew install python`
-
-
 
 ## Setup
 
@@ -114,8 +112,6 @@ The dot at the top goes green when it's ready. The switch in the top right picks
 - **Hold Option:** hold right Option, talk, let go.
 - **Hey Core:** always listening. Say "Hey Core, open Spotify" in one go, or say "Hey Core", wait for her reply, then give the command.
 
-
-
 ### Or let Claude Code set it up
 
 Paste this into Claude Code with the repo link:
@@ -130,8 +126,6 @@ Use Claude Code (the terminal, or the Code tab in the desktop app). The chat sid
 - **Close** hides the window but keeps it listening. Click the Dock icon to bring it back.
 - **Keep on Top** in the Window menu (Cmd+T) keeps it above other apps. Off by default.
 - **Quit** with Cmd+Q.
-
-
 
 ## Running from the terminal
 
@@ -165,8 +159,6 @@ Below 0.65 confidence it asks you to say it again, twice in a row and it gives u
 - **Whisper:** free, runs on your Mac.
 - **OpenRouter (questions only):** Claude Haiku, about $0.0002 per answer.
 
-
-
 ## Troubleshooting
 
 - **Holding Option does nothing.** The app needs Accessibility access. Add it under System Settings > Privacy & Security > Accessibility, then quit and reopen it.
@@ -174,8 +166,6 @@ Below 0.65 confidence it asks you to say it again, twice in a row and it gives u
 - **The app won't open again.** It's probably still running with the window closed. Click its Dock icon, or quit it properly with Cmd+Q and open it again.
 - **Checking what happened.** Every phrase it heard, what Jev decided and what she said is logged to `~/Library/Application Support/Core/core.log`.
 - **It stopped controlling apps after a macOS update.** Updates can reset permissions. Check Microphone, Accessibility and Automation under Privacy & Security again.
-
-
 
 ## Files
 
@@ -204,8 +194,6 @@ Below 0.65 confidence it asks you to say it again, twice in a row and it gives u
 - `app.py` and `setup.py` the app bundle entry point and the py2app config, output lands in `dist/`
 - `tests/` checks to run after changing something, see its README
 - `assets/` the app icon
-
-
 
 ## Change the voice
 
