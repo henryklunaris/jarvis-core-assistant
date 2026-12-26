@@ -4,10 +4,14 @@ import glob
 import io
 import os
 import tempfile
+import threading
+import time
 import unittest
+from types import SimpleNamespace
 from unittest import mock
 
 from helpers import assistant, memory
+import conversation
 
 FACTS = ("I like my coffee black", "My sister is called Anna", "My brother is called Adam", "I record my YouTube videos on Sundays", "My car is a blue Golf",
          "I'm allergic to peanuts", "My favourite band is Queen", "The bins go out on Tuesday night")
@@ -78,6 +82,40 @@ class Remembering(unittest.TestCase):
     def test_not_about_memory(self):
         for t in ("remember to call mum at 5", "do you remember my car?", "remember when we met?", "forget it", "forget the music, open Notes", "open Spotify"):
             self.assertIsNone(self.turn(t)[0], t)
+
+    def test_a_plan_waits_until_they_finish_talking(self):
+        for finished, kept in ((True, 1), (False, 0)):
+            chat = conversation.Conversation(lambda *a: None, dict, None, None)
+            chat.ending, chat.plan = False, SimpleNamespace(stopped=lambda: False)
+            turn = chat.current = conversation.Turn(1, "remember I like my coffee black")
+            did = []
+            t = threading.Thread(target=lambda: did.append(chat._plan_tool("remember", {"text": "I like my coffee black", "quote": "I like my coffee black"})))
+            t.start()
+            time.sleep(0.2)
+            self.assertEqual((did, self.store.all()), ([], []))
+            (turn.committed if finished else turn.cancelled).set()
+            t.join(20)
+            self.assertEqual(len(self.store.all()), kept, did)
+            for r in self.store.all():
+                self.store.delete(r["id"])
+
+    def test_too_slow_means_not_saved_later(self):
+        go = threading.Event()
+        self.store.worker.submit(go.wait, 10)
+        do = self.store._do
+        with mock.patch.object(self.store, "_do", lambda *a, **k: do(*a, **{**k, "wait": 0.1})), self.assertRaisesRegex(TimeoutError, "nothing was changed"):
+            self.store.save("I like tea")
+        go.set()
+        self.assertEqual(self.store.all(), [])
+
+    def test_a_late_save_still_shows_up(self):
+        go, shown = threading.Event(), threading.Event()
+        self.store.on_change = shown.set
+        with self.assertRaisesRegex(TimeoutError, "may still go through"):
+            self.store._do(go.wait, 10, wait=0.1, changes=True)
+        self.assertFalse(shown.is_set())
+        go.set()
+        self.assertTrue(shown.wait(2))
 
     def test_switched_off(self):
         self.store.save("My sister is called Anna")

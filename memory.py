@@ -1,6 +1,7 @@
-"""What Core remembers when you ask him to: a Qdrant folder on this Mac, and a small model that finds things by meaning. No server, no account."""
+"""What Core remembers when you ask him to: a Qdrant folder locally."""
 import os
 import re
+import threading
 import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
@@ -93,8 +94,18 @@ class Memory:
         self.on_change = lambda: None
         self.last = (None, 0.0)  # the newest one and when, for "forget that"
 
-    def _do(self, work, *args, wait=20):
-        return self.worker.submit(work, *args).result(timeout=wait)
+    def _do(self, work, *args, wait=20, changes=False):
+        job = self.worker.submit(work, *args)
+        try:
+            return job.result(timeout=wait)
+        except TimeoutError:
+            if job.done():
+                raise
+            if job.cancel():  # or it would happen later, after they've been told it didn't
+                raise TimeoutError("memory is still starting up, so nothing was changed. Try again in a minute")
+            if changes:
+                job.add_done_callback(lambda _: threading.Thread(target=self.on_change, daemon=True).start())
+            raise TimeoutError("memory is slow right now, so it may still go through. Check the Memory tab before trying again")
 
     # ------------------------------------------------------------------ on the worker thread
     def _open(self):
@@ -191,7 +202,7 @@ class Memory:
             return "secret"
         if len(text) > LONGEST:
             return "long"
-        result = self._do(self._save, text, quote or text, source, replaces if len(replaces) >= 6 else "")
+        result = self._do(self._save, text, quote or text, source, replaces if len(replaces) >= 6 else "", changes=True)
         self.on_change()
         return result
 
@@ -201,16 +212,16 @@ class Memory:
             return "secret"
         if len(text) > LONGEST:
             return "long"
-        done = self._do(lambda: self._change(id_, text=text, quote=text, source="typed", updated=time.time()))
+        done = self._do(lambda: self._change(id_, text=text, quote=text, source="typed", updated=time.time()), changes=True)
         self.on_change()
         return "changed" if done else "gone"
 
     def pin(self, id_, on):
-        self._do(lambda: self._change(id_, pinned=on))
+        self._do(lambda: self._change(id_, pinned=on), changes=True)
         self.on_change()
 
     def delete(self, id_):
-        self._do(self._delete, id_)
+        self._do(self._delete, id_, changes=True)
         self.on_change()
 
     def to_forget(self, about):

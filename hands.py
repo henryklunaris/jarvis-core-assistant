@@ -1,4 +1,4 @@
-"""Core's hands: reads the names of the controls in the app in front, then clicks, types and scrolls. Asks before anything risky."""
+"""Core's hands: reads the names of the controls in the app in front, then clicks, types and scrolls"""
 import json
 import re
 import threading

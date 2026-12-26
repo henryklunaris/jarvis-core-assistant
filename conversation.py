@@ -426,10 +426,14 @@ class Conversation:
 
     def _plan_tool(self, name, arguments):
         stopped = self.plan.stopped if self.plan else lambda: True
-        if self.ending or not self.current or self.current.cancelled.is_set() or stopped():
+        turn = self.current
+        while turn and not turn.committed.wait(0.05):  # nothing is done or remembered until they've really finished talking
+            if self.ending or turn.cancelled.is_set() or stopped():
+                break
+        if self.ending or not turn or turn is not self.current or turn.cancelled.is_set() or stopped():
             return "Cancelled, don't do it."  # they changed their mind while it was thinking
         action = {"name": name, "arguments": arguments, "result": None}
-        self.current.done.append(action)  # noted before it starts, so a crash can't hide it
+        turn.done.append(action)  # noted before it starts, so a crash can't hide it
         action["result"] = self._use_tool({"function": {"name": name, "arguments": json.dumps(arguments)}}, stopped) or "Done."
         return action["result"]
 
@@ -484,7 +488,7 @@ class Conversation:
 
     def _highlighted(self, turn):
         """The text they've highlighted, fetched for the brain when it sounds like that's what they mean. [] if not."""
-        if not self.reach or not selection.MAYBE.search(turn.words) or turn.text != turn.words:
+        if not self.reach or turn.text != turn.words or not (TO_TEXT.match(turn.words) or selection.ABOUT_IT.search(turn.words)):
             return []
         while not turn.committed.wait(0.05):  # only once they've really finished talking
             if turn.cancelled.is_set() or self.ending:
@@ -498,7 +502,8 @@ class Conversation:
         if not found:
             return ["Nothing is highlighted right now. If they mean some text, ask them to highlight it first."]
         self.picked = found
-        return [f"{found.as_notes()}\n{selection.CHANGE if TO_TEXT.match(turn.words) else selection.HINT}"]
+        hint = selection.LEAVE if selection.LEAVE_IT.search(turn.words) else selection.CHANGE if TO_TEXT.match(turn.words) else selection.HINT
+        return [f"{found.as_notes()}\n{hint}"]
 
     def _recall(self, turn):
         words = turn.words
@@ -507,6 +512,8 @@ class Conversation:
         return memory.store.recall(words)
 
     def _selection_tool(self, name, arguments, cancelled):
+        if name == "replace_selection" and self.current and selection.LEAVE_IT.search(self.current.words):
+            return "Nothing was changed, because they asked you not to change it. Tell them your answer instead."
         self.notify("Doing it", "Reading what you highlighted" if name == "read_selection" else "Swapping it in")
         with self.reach.lock:
             try:

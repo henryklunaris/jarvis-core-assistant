@@ -204,7 +204,8 @@ def needs_hands(ans):
 THIS = r"(?:(?:this|that|the|my|these)\s+(?:selected\s+|highlighted\s+)?(?:text|words?|bit|part|sentence|paragraph|message|email|selection)|this|that|it|these)"
 TO_TEXT = re.compile(  # said this plainly, it can't mean anything else
     r"^\W*(?:(?:please|can|could|would|you|now|and|then|just|ok|okay|also|core|hey)\W+)*(?:"
-    rf"translate\s+(?:{THIS}\s+)?(?:back\s+)?(?:in)?to\s+\w+"
+    rf"translate\s+{THIS}\s+(?:back\s+)?(?:in)?to\s+\w+"
+    r"|translate\s+(?:back\s+)?(?:in)?to\s+\w+(?=\W*$|\W+(?:please|for|and|thanks|now)\b)"  # not "translate to Polish good morning"
     rf"|(?:re-?\s?write|re-?\s?word|re-?\s?phrase|proof-?\s?read|shorten|summari[sz]e)(?:\s+{THIS}\b|\s+(?:in|into|as|so|to|for|more)\b|\W*$)"
     r"|(?:fix|correct|check)\s+(?:the|my|any|all the)\s+(?:spelling|grammar|typos|punctuation|mistakes)"
     rf"|(?:make|turn)\s+{THIS}\s+(?:sound\b|(?:a (?:bit|little)\s+)?(?:more|less)\s+(?:formal|casual|friendly|polite|professional|personal|concise|direct|relaxed)"

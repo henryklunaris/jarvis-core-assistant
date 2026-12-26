@@ -1,4 +1,4 @@
-"""A "Hey Core" request that needs clicking or typing inside an app. Same brain, tools and safety checks as a live chat, without the call."""
+"""A "Hey Core" request that needs clicking or typing inside an app. Uses the same set up as a live chat"""
 import re
 import threading
 import time

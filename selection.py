@@ -27,12 +27,28 @@ TOOLS = [
             "required": ["text"]}}},
 ]
 TOOL_NAMES = {t["function"]["name"] for t in TOOLS}
-MAYBE = re.compile(r"\b(?:highlight|select)(?:ed|ion)\b|\b(?:translate|re-?\s?(?:write|word|phrase)|proof-?\s?read|shorten|summari[sz]e|spelling|grammar|typos?)\b"
-                   r"|\b(?:this|that|the)\s+(?:text|sentence|paragraph|message|email|bit|word)\b|\bwhat (?:does|do) (?:this|that|it|these) (?:mean|say)\b"
-                   r"|\b(?:make|turn|put) (?:it|this|that)\b.*\b(?:formal|casual|friendl\w+|polite\w*|professional|short\w*|long\w*|simpl\w+|clear\w*|bullet|words)\b", re.I)
+ABOUT_IT = re.compile(r"\b(?:highlighted|selected|my (?:highlight|selection))\b|\bthis (?:text|sentence|paragraph|message|email|word)\b"
+                      r"|\bwhat (?:does|do) (?:this|these) (?:\w+ )?(?:mean|say)\b", re.I)  # plainly about what's highlighted
+_IT = r"(?:it|this|that|anything|(?:the|my|this) (?:text|original|sentence|paragraph|message|email|selection))"
+LEAVE_IT = re.compile(rf"\b(?:don'?t|do not|never|without|not|no need to)\s+(?:actually\s+|really\s+)?(?:edit|chang|replac|swap|touch|alter|modify|rewrit|overwrit|correct|fix)\w*"
+                      rf"(?:\s+{_IT}\b(?!\s+(?:too|much|a lot|word|part|bit|name))|\W*$)|\bleave {_IT} (?:alone|as|how|the way)\b", re.I)  # "don't change the names" still means edit it
+LEAVE = "They don't want this text changed, so only tell them."
 CHANGE = "They want this text changed, so call replace_selection now with the whole new version. Don't ask first, and don't say the new version out loud."
 HINT = ("If they want it changed, call replace_selection with the whole new version, without asking or saying it first. "
         "If they only asked about it, answer. If their request isn't about this text, ignore it.")
+
+
+def hands_on(since):
+    """True if they've really pressed a key or clicked since then. Core's own key presses don't count."""
+    kinds = (Quartz.kCGEventKeyDown, Quartz.kCGEventLeftMouseDown, Quartz.kCGEventRightMouseDown)
+    return min(Quartz.CGEventSourceSecondsSinceLastEventType(Quartz.kCGEventSourceStateHIDSystemState, k) for k in kinds) <= time.time() - since
+
+
+def in_front(hands, app):
+    try:
+        return hands._front().processIdentifier() == app.processIdentifier()
+    except RuntimeError:
+        return False
 
 
 class Problem(RuntimeError):
@@ -56,14 +72,17 @@ class Clipboard:
         self.board.writeObjects_([item])
         self.ours = self.board.changeCount()
 
-    def copied(self, wait=0.7):
-        """What the app put there after Cmd+C, or None."""
+    def copied(self, wait=0.7, mine=lambda: True):
+        """What the app put there after Cmd+C, or None. If it could be something they copied themselves, it's left alone."""
+        began = time.time()
         end, start = time.time() + wait, self.ours
         while self.board.changeCount() == start:
             if time.time() > end:
                 return None
             time.sleep(0.02)
         time.sleep(0.05)  # some apps write it in two goes
+        if hands_on(began) or not mine():
+            return None
         self.ours = self.board.changeCount()
         editor = self.board.stringForType_("vscode-editor-data") or ""
         web = self.board.dataForType_("org.chromium.web-custom-data")
@@ -157,7 +176,7 @@ def grab(hands):
             return None  # Apple's own boxes always say, so there really isn't any
         with Clipboard() as board:
             press(app, C)
-            text, asked = board.copied() or "", True
+            text, asked = board.copied(mine=lambda: in_front(hands, app)) or "", True
     if not text.strip():
         return None
     if len(text) > LONGEST:
@@ -179,7 +198,7 @@ def still_there(hands, sel):
         return attribute(element, "AXSelectedText") == sel.text
     with Clipboard() as board:
         press(sel.app, C)
-        return board.copied() == sel.text
+        return board.copied(mine=lambda: in_front(hands, sel.app)) == sel.text
 
 
 def fit(new, old, one_line):
