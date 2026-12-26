@@ -51,6 +51,7 @@ from brains import BRAINS, PLANS, connect, plan_status
 from character import SKINS, Character
 from conversation import LIVE, VOICES
 from halo import Halo
+import linked
 import logbook
 import memory
 import personality
@@ -80,7 +81,7 @@ KEEP_FOR = (("1 day", 1), ("7 days", 7), ("30 days", 30), ("Forever", 0))  # how
 PRIVACY = (
     ("Stays on your Mac", "Everything the mic hears. Whisper listens for \u201cHey Core\u201d on your Mac and ignores anything that isn't for Core, keeping a recording for as long as you choose below. The log of what you say to him is cleared on the same timer. Your dictations, memories and log are in Library/Application Support/Core, and aren't encrypted."),
     ("TypeSafe (Jev)  \u00b7  text", "Only the words after \u201cHey Core\u201d, like \u201copen Spotify\u201d, to work out what to do. If Jev doesn't answer, Claude Haiku on OpenRouter gets them instead."),
-    ("OpenRouter, Anthropic or OpenAI  \u00b7  text", "Questions go to Claude Haiku on OpenRouter, and so do live chats unless you pick a plan in Brain. Your last 5 commands go too when they're needed to follow you. What you write in Personality goes with them, and so do any memories that fit what you asked, the text you've highlighted when you ask about it, and the names and text on screen when you ask Core to do something inside an app. Dictation audio only goes to OpenAI, directly or through OpenRouter, if you choose it in Settings or Fish can't answer."),
+    ("OpenRouter, Anthropic or OpenAI  \u00b7  text", "Questions go to Claude Haiku on OpenRouter, and so do live chats unless you pick a plan in Brain. Your last 5 commands go too when they're needed to follow you. Claude's replies in a linked chat go too, to be summed up. What you write in Personality goes with them, and so do any memories that fit what you asked, the text you've highlighted when you ask about it, and the names and text on screen when you ask Core to do something inside an app. Dictation audio only goes to OpenAI, directly or through OpenRouter, if you choose it in Settings or Fish can't answer."),
     ("Fish Audio  \u00b7  audio and text", "Everything your mic hears during a live chat. Dictation audio, only between \u201ctranscribe\u201d and \u201cstop transcribing\u201d, with your dictionary words so it spells them right. Otherwise only the text of its replies, to turn into its voice."),
 )
 KEY_ROWS = (
@@ -156,6 +157,7 @@ class AppDelegate(NSObject):
         self.whisper = self._saved(defaults, "whisper", [m for _, m in WHISPERS])
         memory.ON = defaults.objectForKey_("memory") is None or bool(defaults.boolForKey_("memory"))
         memory.store.on_change = lambda: self.performSelectorOnMainThread_withObject_waitUntilDone_("memoryChanged:", None, False)
+        linked.READ_OUT = defaults.objectForKey_("read_out") is None or bool(defaults.boolForKey_("read_out"))
         self.chime = defaults.objectForKey_("chime") is None or bool(defaults.boolForKey_("chime"))
         self.keep_days = defaults.integerForKey_("keep_days") if defaults.objectForKey_("keep_days") is not None else 7
         if self.keep_days not in [d for _, d in KEEP_FOR]:
@@ -466,19 +468,21 @@ class AppDelegate(NSObject):
         page.addSubview_(self.mic_message)
         self.enter_box = self._switch(page, y - 62, "Press Enter after pasting", "Sends your dictation straight away, so you don't have to touch the keyboard.",
                                       self.auto_enter, "autoEnterChanged:")
-        self.whisper_menu = self._choice(page, y - 106, "Hearing you", "Whisper, on your Mac. Small uses about 1 GB less memory.",
+        self.whisper_menu = self._choice(page, y - 102, "Hearing you", "Whisper, on your Mac. Small uses about 1 GB less memory.",
                                          [n for n, _ in WHISPERS], [m for _, m in WHISPERS].index(self.whisper), "whisperChanged:")
-        self.stt_menu = self._choice(page, y - 150, "Transcribing", "What writes down your dictation. The other one is the backup.",
+        self.stt_menu = self._choice(page, y - 142, "Transcribing", "What writes down your dictation. The other one is the backup.",
                                      [n for n, _ in STT_MODELS], [m for _, m in STT_MODELS].index(self.stt_model), "sttModelChanged:")
-        self.voice_menu = self._choice(page, y - 194, "Conversation voice", "Fish Live 3. Used from the next chat.",
+        self.voice_menu = self._choice(page, y - 182, "Conversation voice", "Fish Live 3. Used from the next chat.",
                                        [n for n, _ in VOICES], [v for _, v in VOICES].index(self.chat_voice), "chatVoiceChanged:")
-        self.tts_menu = self._choice(page, y - 238, "Quick reply model", "The Fish model that answers commands.",
+        self.tts_menu = self._choice(page, y - 222, "Quick reply model", "The Fish model that answers commands.",
                                      [n for n, _ in TTS_MODELS], [m for _, m in TTS_MODELS].index(self.tts_model), "ttsModelChanged:")
-        self.skin_menu = self._choice(page, y - 282, "Character", "Click to talk, drag to move, right click for more.",
+        self.skin_menu = self._choice(page, y - 262, "Character", "Click to talk, drag to move, right click for more.",
                                       [n for _, n in SKINS], [k for k, _ in SKINS].index(self.skin), "skinChanged:")
-        self.words_box = self._switch(page, y - 326, "Show words", "The text beside Core while you talk. Problems still show.",
+        self.words_box = self._switch(page, y - 302, "Show words", "The text beside Core while you talk. Problems still show.",
                                       self.character.words, "wordsChanged:")
-        self.chime_box = self._switch(page, y - 370, "Soft chime", "Plays when a conversation starts and ends.", self.chime, "chimeChanged:")
+        self.chime_box = self._switch(page, y - 342, "Soft chime", "Plays when a conversation starts and ends.", self.chime, "chimeChanged:")
+        self.read_box = self._switch(page, y - 382, "Read out Claude\u2019s replies", "A short summary after you send something to a linked Claude chat.",
+                                     linked.READ_OUT, "readOutChanged:")
         return page
 
     @objc.python_method
@@ -636,6 +640,10 @@ class AppDelegate(NSObject):
     def chimeChanged_(self, sender):
         self.chime = sender.state() == 1
         NSUserDefaults.standardUserDefaults().setBool_forKey_(self.chime, "chime")
+
+    def readOutChanged_(self, sender):
+        linked.READ_OUT = sender.state() == 1
+        NSUserDefaults.standardUserDefaults().setBool_forKey_(linked.READ_OUT, "read_out")
 
     def keepChanged_(self, sender):
         self.keep_days = KEEP_FOR[sender.indexOfSelectedItem()][1]
@@ -1149,6 +1157,7 @@ class AppDelegate(NSObject):
         )
 
     def tick_(self, _timer):
+        self._show_bubble()  # Core may have been minimised or brought back since
         clock = sys.modules.get("timers")
         timers = clock.timer_snapshot()[:3] if hasattr(clock, "timer_snapshot") else []  # it may still be loading
         for i, (name_view, time_view) in enumerate(self.timer_rows):
@@ -1167,16 +1176,21 @@ class AppDelegate(NSObject):
         self.status.setStringValue_(state)
         self.detail.setStringValue_(detail)
         self.dot.setTextColor_(STATUS_COLORS.get(state, NSColor.labelColor()))
-        if state in ("Dictating", "Finishing"):
-            self.bubble.show(working=state == "Finishing")
-        else:
-            self.bubble.hide()
         self.last_state = state
+        self._show_bubble()
         self.character.show_state(state, detail)
         if state == "Dictating":
             self.chimed = False  # stepping aside to transcribe has its own sound
         elif self.character.expect is None:
             self._play_chime(LIVE["on"])
+
+    @objc.python_method
+    def _show_bubble(self):
+        """The little waveform, only when Core is off or minimised and can't light up instead."""
+        if self.last_state in ("Dictating", "Finishing") and (self.skin == "off" or self.character.mini):
+            self.bubble.show(working=self.last_state == "Finishing")
+        else:
+            self.bubble.hide()
 
     @objc.python_method
     def _play_chime(self, on):

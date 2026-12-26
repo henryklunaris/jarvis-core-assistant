@@ -1,0 +1,6 @@
+{
+  "hooks": {
+    "Stop": [{"hooks": [{"type": "command", "command": "\"$CORE_LINKED/hook.sh\"", "timeout": 5}]}],
+    "Notification": [{"hooks": [{"type": "command", "command": "\"$CORE_LINKED/hook.sh\"", "timeout": 5}]}]
+  }
+}

@@ -17,6 +17,7 @@ from pynput import keyboard
 
 import keys
 import memory
+import linked
 import personality
 import selection
 import voice
@@ -534,6 +535,8 @@ def run_voice_assistant(notify=None, controls=None, mode="ptt", mic="", auto_ent
         chat.start(resume=resume)
 
     late_timers = []  # timers that went off mid-dictation, announced once it stops
+    late_lines = []  # the same for news from the linked Claude chat
+    going_to = [None]  # the linked chat this dictation is for, as (socket, project name)
 
     def transcribe(audio, prompt, drop_noise=False):
         t = time.time()
@@ -594,13 +597,63 @@ def run_voice_assistant(notify=None, controls=None, mode="ptt", mic="", auto_ent
                 time.sleep(0.3)
                 rec.paused = chat.active
 
+    def dictating_hint():
+        return (f"To Claude in {going_to[0][1]}. " if going_to[0] else "") + "Say \u201cstop transcribing\u201d when you\u2019re done"
+
+    def tell(line):
+        """Says something about the linked Claude chat, once nothing else is going on."""
+        if rec.dictating:
+            late_lines.append(line)
+            return
+        if chat.active:
+            chat.announce(line, "news from their linked Claude Code chat")
+            return
+        with busy:
+            rec.paused = True
+            try:
+                say(line, notify)
+            except Exception as exc:
+                print(f"  couldn't say it: {exc}")
+            finally:
+                time.sleep(0.3)
+                rec.paused = chat.active
+        if not rec.dictating and not chat.active:
+            emit(notify, "Ready", ready_text(rec.wake))
+
+    def tell_soon(line):
+        threading.Thread(target=tell, args=(line,), daemon=True).start()
+
+    def send_linked(text):
+        socket, name = going_to[0]
+        try:
+            linked.send(socket, text)
+        except Exception as exc:
+            print(f"  not sent to {name}: {exc}")
+            subprocess.run(["pbcopy"], input=text.encode(), check=True)
+            line = str(exc) if isinstance(exc, linked.NotSent) else "Something went wrong, so that didn't reach Claude."
+            emit(notify, "Something went wrong", f"{line} It's on your clipboard")
+            tell_soon(f"{line} It's on your clipboard.")
+            return
+        print(f"  sent to {name}")
+        emit(notify, "Ready", f"Sent {len(text.split())} words to Claude in {name}")
+        linked.hear_back(socket, tell)
+
     def start_dictation():
         print(f"\n> dictation started")
         if not (keys.FISH or keys.OPENAI or keys.OPENROUTER):
             emit(notify, "Something went wrong", "Dictation needs a Fish Audio, OpenRouter or OpenAI key")
             return
+        try:
+            going_to[0] = linked.current()
+        except Exception as exc:  # it closed, so stop here and never type into whatever is in front instead
+            print(f"  linked chat: {exc}")
+            linked.forget()
+            line = "Your linked Claude chat has closed. Link another one, or ask again to transcribe like normal."
+            emit(notify, "Something went wrong", line)
+            tell_soon(line)
+            return
         MIC_LEVELS.clear()
-        emit(notify, "Dictating", "Say \u201cstop transcribing\u201d when you\u2019re done")  # bubble shows with the pop
+        emit(notify, "Dictating", dictating_hint())  # shows with the pop
         subprocess.run(["afplay", DICTATE_CHIME])
         dictation.start()
         stop_asked[0], rec.flush = False, False
@@ -626,6 +679,10 @@ def run_voice_assistant(notify=None, controls=None, mode="ptt", mic="", auto_ent
                     subprocess.run(["pbcopy"], input=text.encode(), check=True)
                 emit(notify, "Something went wrong", f"{failed} of {total} parts failed, not pasted. What worked is on your "
                      "clipboard, and the missing audio is in Application Support/Core/failed dictations")
+                if going_to[0]:
+                    tell_soon("Part of that didn't get written down, so I haven't sent it to Claude.")
+            elif text and going_to[0]:
+                send_linked(text)
             elif text:
                 paste(text, enter=enter_after[0])
                 emit(notify, "Ready", f"Pasted {len(text.split())} words" + (" and pressed Enter" if enter_after[0] else ""))
@@ -638,6 +695,8 @@ def run_voice_assistant(notify=None, controls=None, mode="ptt", mic="", auto_ent
             time.sleep(2)  # let the dictation result show before she talks over it
         while late_timers:
             timer_done(late_timers.pop(0))
+        while late_lines:
+            tell_soon(late_lines.pop(0))
         if resume_chat[0]:
             resume_chat[0] = False
             start_chat(resume=True)
@@ -719,8 +778,8 @@ def run_voice_assistant(notify=None, controls=None, mode="ptt", mic="", auto_ent
         rec.sync_mic()
         armed_until[0] = 0
         print(f"\n[mode: {'always listening' if rec.wake else 'hold right Option'}]")
-        if rec.dictating:  # dictation carries on in either mode, so keep the bubble up until it's stopped
-            emit(notify, "Dictating", "Say \u201cstop transcribing\u201d when you\u2019re done")
+        if rec.dictating:  # dictation carries on in either mode, so keep showing it until it's stopped
+            emit(notify, "Dictating", dictating_hint())
         elif not busy.locked() and not chat.active:
             emit(notify, "Ready", ready_text(rec.wake))
 
@@ -761,7 +820,7 @@ def run_voice_assistant(notify=None, controls=None, mode="ptt", mic="", auto_ent
                 time.sleep(0.3)
                 rec.paused = False
         if rec.dictating:
-            emit(notify, "Dictating", "Say \u201cstop transcribing\u201d when you\u2019re done")
+            emit(notify, "Dictating", dictating_hint())
         else:
             emit(notify, "Ready", ready_text(rec.wake))
 
@@ -770,6 +829,10 @@ def run_voice_assistant(notify=None, controls=None, mode="ptt", mic="", auto_ent
     threading.Thread(target=memory.store.warm, daemon=True).start()
     threading.Thread(target=wake_loop, daemon=True).start()
     set_mode(mode)
+    try:
+        linked.current()
+    except Exception:  # left over from last time
+        linked.forget()
     print("ready. ctrl+c to quit.")
     if controls is not None:
         while True:

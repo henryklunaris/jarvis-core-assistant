@@ -23,6 +23,15 @@ Drag Core to move it, and right click it to minimise it, start transcribing, hid
 ### Use your Claude or ChatGPT plan
 Open the **Brain** tab, press **Connect** and pick a plan under **Use**. Core runs the official [Claude Code](https://code.claude.com/docs/en/setup) or [Codex](https://learn.chatgpt.com/docs/codex/cli) app on your Mac with your own login, and never sees your password. Chats count towards your plan's limits, and if it stops answering, Core uses OpenRouter for the rest of that chat.
 
+### Talk to Claude Code without leaving your game
+Link a Claude Code chat and what you dictate goes straight to it, whatever app is in front.
+
+1. Install tmux (`brew install tmux`) and add this to `~/.zshrc`, with the path to this folder: `source /path/to/core/linked/claude.zsh`
+2. Open a new terminal and type `claude`. Click **Link to Core** at the top, or press Ctrl+]. Click it again to unlink.
+3. Say "Hey Core, transcribe", talk, then "stop transcribing". It's typed into that chat and sent.
+
+Core checks the chat is still open first. If it has closed, is asking you something, or has something half typed, nothing is sent and Core tells you. When Claude finishes, Core reads out a short summary, which you can turn off in **Settings**. Claude's reply goes to OpenRouter for that summary. Only one chat is linked at a time, and only chats opened after step 1 can be.
+
 ### Adding apps
 
 Add, remove or fix apps in the **Apps** tab of the window, then restart Core. They're saved to `apps.json`, where you can also add a line by hand like `"notion": "Notion"` (the name you say, then the app's name in /Applications) and restart. For apps the transcriber gets wrong, use the longer form with a `heard_as` list:
@@ -33,7 +42,7 @@ Add, remove or fix apps in the **Apps** tab of the window, then restart Core. Th
 
 Timers and reminders: "set a timer for 5 minutes", "remind me in 20 minutes to call Mum", "how long is left?", "cancel the timer". Each one counts down live in the window, and she tells you when it's done.
 
-Dictation: say "Hey Core, transcribe" and a little waveform bubble shows at the bottom of the screen. Talk as long as you like, then say "Hey Core, stop transcribing" and the text is pasted where your cursor is (and left on the clipboard). It uses Fish Audio's `transcribe-2-pro`, which leaves out filler words and learns names from your dictionary. If Fish can't answer, `gpt-4o-mini-transcribe` takes over through your OpenAI or OpenRouter key. You can swap the two in **Settings**. Every dictation is saved to `~/Library/Application Support/Core/dictations.jsonl`.
+Dictation: say "Hey Core, transcribe" and Core lights up (a little waveform shows at the bottom of the screen if Core is hidden or minimised). Talk as long as you like, then say "Hey Core, stop transcribing" and the text is pasted where your cursor is (and left on the clipboard). It uses Fish Audio's `transcribe-2-pro`, which leaves out filler words and learns names from your dictionary. If Fish can't answer, `gpt-4o-mini-transcribe` takes over through your OpenAI or OpenRouter key. You can swap the two in **Settings**. Every dictation is saved to `~/Library/Application Support/Core/dictations.jsonl`.
 
 The **Personality** tab changes how Core talks and what he knows about you. It saves to `personality.json`, which is gitignored.
 
@@ -187,6 +196,7 @@ Below 0.65 confidence it asks you to say it again, twice in a row and it gives u
 - `paths.py` where dictations, recordings and the log are kept
 - `memory.py` what you asked him to remember, and finding it again
 - `personality.py` how he talks and what he knows about you
+- `linked.py` and `linked/` send your dictation to a linked Claude Code chat and read back the answer
 - `dictation.py` and `bubble.py` dictation and its waveform bubble, `vocabulary.example.json` its word fixes (copy to `vocabulary.json`)
 - `assistant_ui.py` the window: status, mode switch, and the Home (stats), Dictionary, Apps, Dictation history, Privacy, Settings (microphone) and Keys tabs
 - `secrets_store.py` Keychain read / write

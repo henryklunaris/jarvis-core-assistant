@@ -120,14 +120,14 @@ class Conversation:
         if call:
             call.close()
 
-    def announce(self, text):
+    def announce(self, text, about="a timer or reminder just finished"):
         """Say something that isn't an answer, like a finished timer, once the current reply is over."""
         def later():
             deadline = time.time() + 15
             while self.active and self.speaking and time.time() < deadline:
                 time.sleep(0.1)
             if self.active and self.call:
-                turn = self._new_turn("(a timer or reminder just finished)")
+                turn = self._new_turn(f"({about})")
                 turn.committed.set()
                 self.turns.append(turn)
                 line = re.sub(r"\[.*?\]\s*", "", text)
