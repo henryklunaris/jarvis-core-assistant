@@ -198,6 +198,7 @@ Below 0.65 confidence it asks you to say it again, twice in a row and it gives u
 - `personality.py` how he talks and what he knows about you
 - `linked.py` and `linked/` send your dictation to a linked Claude Code chat and read back the answer
 - `dictation.py` and `bubble.py` dictation and its waveform bubble, `vocabulary.example.json` its word fixes (copy to `vocabulary.json`)
+- `theme.py` the window's colours, buttons, cards and info circles
 - `assistant_ui.py` the window: status, mode switch, and the Home (stats), Dictionary, Apps, Dictation history, Privacy, Settings (microphone) and Keys tabs
 - `secrets_store.py` Keychain read / write
 - `app.py` and `setup.py` the app bundle entry point and the py2app config, output lands in `dist/`

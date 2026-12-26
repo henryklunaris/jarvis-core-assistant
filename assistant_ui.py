@@ -13,7 +13,6 @@ from AppKit import (
     NSApplication,
     NSApplicationActivationPolicyRegular,
     NSBackingStoreBuffered,
-    NSBox,
     NSButton,
     NSColor,
     NSEvent,
@@ -25,7 +24,6 @@ from AppKit import (
     NSMenuItem,
     NSPasteboard,
     NSPasteboardTypeString,
-    NSPopUpButton,
     NSScrollView,
     NSSearchField,
     NSSecureTextField,
@@ -36,9 +34,6 @@ from AppKit import (
     NSTextField,
     NSTextView,
     NSView,
-    NSVisualEffectBlendingModeBehindWindow,
-    NSVisualEffectStateFollowsWindowActiveState,
-    NSVisualEffectView,
     NSWindow,
     NSWindowStyleMaskClosable,
     NSWindowStyleMaskFullSizeContentView,
@@ -57,32 +52,33 @@ import memory
 import personality
 from dictation import HISTORY, STT_MODELS, WHISPERS, read_vocab, save_vocab
 from paths import tidy
+from theme import DARK, EDGE, MINT, NIGHT, SOFT, TEAL, Backdrop, Orb, box, button, checkbox, colour, info, menu
 from secrets_store import KEY_NAMES, OPTIONAL, get_secret, missing_secrets, save_secret
 
 
 W, H, SIDEBAR, HEADER = 900, 600, 210, 72
 PAGE_W, PAGE_H = W - SIDEBAR, H - HEADER
 NORMAL, FLOATING = 0, 3  # NSNormalWindowLevel, NSFloatingWindowLevel
-SIDEBAR_MATERIAL = 7  # NSVisualEffectMaterialSidebar
 HINTS = {"ptt": "Hold right Option to talk", "wake": "Say “Hey Core”, then your command"}
 MODES = ("ptt", "wake")
 TABS = (("home", "Home"), ("dict", "Dictionary"), ("apps", "Apps"), ("hist", "Dictation history"), ("priv", "Privacy"), ("settings", "Settings"), ("persona", "Personality"), ("memory", "Memory"), ("brain", "Brain"), ("keys", "Keys"))
 TYPING_WPM, SPEAKING_WPM = 40, 150  # average typing vs talking speed, for "time saved"
-ACTION_NAMES = {"app_open": "Open app", "app_quit": "Quit app", "app_hide": "Hide app", "app_minimise": "Minimise",
-                "app_focus": "Switch to app", "media_play": "Play", "media_pause": "Pause", "media_next": "Next track",
-                "media_previous": "Previous track", "timer_set": "Timers", "timer_remind": "Reminders"}
 ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets")
 APPS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "apps.json")
 TTS_MODELS = (("S3 Pro, slow to start (free)", "s3-pro-free"), ("S3 Pro, quick (paid)", "s3-pro"), ("S2.1 Pro (free)", "s2.1-pro-free"))
-HOW_TO = ("Click the character in the corner, or say “Hey Core, let’s talk”, to have a conversation. Click again to stop.\n"
-          "“Hey Core, open Spotify” runs a command. In Hold Option mode, hold right Option and just say it.\n"
-          "“Hey Core, transcribe” starts dictating. “Stop transcribing” pastes it at your cursor.")
+HOW_TO = ("Have a chat: click Core, or say \u201cHey Core, let\u2019s talk\u201d. Click again to stop.\n\n"
+          "Give a command: \u201cHey Core, open Spotify\u201d. In Hold Option mode, hold right Option and just say it.\n\n"
+          "Dictate: \u201cHey Core, transcribe\u201d, then \u201cstop transcribing\u201d. It\u2019s pasted at your cursor.\n\n"
+          "Talk to Claude Code: click \u201cLink to Core\u201d at the top of its terminal, and what you dictate goes there.\n\n"
+          f"Time saved is compared with typing {TYPING_WPM} words a minute.")
+BRAIN_INFO = ("Core runs the official Claude Code or Codex app on your Mac with your own login, and never sees your password.\n\n"
+              "If a plan stops answering, Core tells you and uses OpenRouter for the rest of that chat.")
 KEEP_FOR = (("1 day", 1), ("7 days", 7), ("30 days", 30), ("Forever", 0))  # how long recordings stay on the Mac
 PRIVACY = (
-    ("Stays on your Mac", "Everything the mic hears. Whisper listens for \u201cHey Core\u201d on your Mac and ignores anything that isn't for Core, keeping a recording for as long as you choose below. The log of what you say to him is cleared on the same timer. Your dictations, memories and log are in Library/Application Support/Core, and aren't encrypted."),
-    ("TypeSafe (Jev)  \u00b7  text", "Only the words after \u201cHey Core\u201d, like \u201copen Spotify\u201d, to work out what to do. If Jev doesn't answer, Claude Haiku on OpenRouter gets them instead."),
-    ("OpenRouter, Anthropic or OpenAI  \u00b7  text", "Questions go to Claude Haiku on OpenRouter, and so do live chats unless you pick a plan in Brain. Your last 5 commands go too when they're needed to follow you. Claude's replies in a linked chat go too, to be summed up. What you write in Personality goes with them, and so do any memories that fit what you asked, the text you've highlighted when you ask about it, and the names and text on screen when you ask Core to do something inside an app. Dictation audio only goes to OpenAI, directly or through OpenRouter, if you choose it in Settings or Fish can't answer."),
-    ("Fish Audio  \u00b7  audio and text", "Everything your mic hears during a live chat. Dictation audio, only between \u201ctranscribe\u201d and \u201cstop transcribing\u201d, with your dictionary words so it spells them right. Otherwise only the text of its replies, to turn into its voice."),
+    ("Your Mac", "Listening for \u201cHey Core\u201d, and keeping your memories and history.", "Everything the mic hears. Whisper listens for \u201cHey Core\u201d on your Mac and ignores anything that isn't for Core, keeping a recording for as long as you choose below. The log of what you say to him is cleared on the same timer. Your dictations, memories and log are in Library/Application Support/Core, and aren't encrypted."),
+    ("Jev", "The words in your commands.", "Only the words after \u201cHey Core\u201d, like \u201copen Spotify\u201d, to work out what to do. If Jev doesn't answer, Claude Haiku on OpenRouter gets them instead."),
+    ("OpenRouter, or your Claude or ChatGPT plan", "Questions, chats and summaries, with what\u2019s needed to answer them.", "Questions go to Claude Haiku on OpenRouter, and so do live chats unless you pick a plan in Brain. Your last 5 commands go too when they're needed to follow you. Claude's replies in a linked chat go too, to be summed up. What you write in Personality goes with them, and so do any memories that fit what you asked, the text you've highlighted when you ask about it, and the names and text on screen when you ask Core to do something inside an app. Dictation audio only goes to OpenAI, directly or through OpenRouter, if you choose it in Settings or Fish can't answer."),
+    ("Fish Audio", "Your voice in live chats and dictation, and the words Core says.", "Everything your mic hears during a live chat. Dictation audio, only between \u201ctranscribe\u201d and \u201cstop transcribing\u201d, with your dictionary words so it spells them right. Otherwise only the text of its replies, to turn into its voice."),
 )
 KEY_ROWS = (
     ("TypeSafe", "TYPESAFE_API_KEY", "Jev, decides what each command means"),
@@ -93,12 +89,12 @@ KEY_ROWS = (
 
 STATUS_COLORS = {
     "Starting": NSColor.systemOrangeColor(),
-    "Ready": NSColor.systemGreenColor(),
+    "Ready": MINT,
     "Listening": NSColor.systemRedColor(),
     "Transcribing": NSColor.systemBlueColor(),
     "Thinking": NSColor.systemPurpleColor(),
     "Doing it": NSColor.systemOrangeColor(),
-    "Speaking": NSColor.systemTealColor(),
+    "Speaking": MINT,
     "Something went wrong": NSColor.systemRedColor(),
     "Time's up": NSColor.systemYellowColor(),
     "Dictating": NSColor.systemRedColor(),
@@ -120,13 +116,6 @@ def text_field(frame, placeholder, secure=False):
     field.setBezelStyle_(1)  # rounded
     field.setPlaceholderString_(placeholder)
     return field
-
-
-def button(title, target, action, frame):
-    b = NSButton.buttonWithTitle_target_action_(title, target, action)
-    b.setFrame_(frame)
-    b.setBezelStyle_(1)
-    return b
 
 
 def app_key(name):
@@ -176,17 +165,15 @@ class AppDelegate(NSObject):
         self.panel.setTitleVisibility_(1)  # hidden, the sidebar says it
         self.panel.setTitlebarAppearsTransparent_(True)
         self.panel.setMovableByWindowBackground_(True)
+        self.panel.setAppearance_(DARK)  # always dark, like Core
+        self.panel.setBackgroundColor_(NIGHT)
         self.panel.setReleasedWhenClosed_(False)  # closing just hides it, the Dock icon brings it back
         self.on_top = defaults.boolForKey_("keep_on_top")
         self.panel.setLevel_(FLOATING if self.on_top else NORMAL)
         self._add_window_menu()
         root = ClickAwayView.alloc().initWithFrame_(NSMakeRect(0, 0, W, H))
         self.panel.setContentView_(root)
-        backdrop = NSBox.alloc().initWithFrame_(NSMakeRect(SIDEBAR, 0, W - SIDEBAR, H))
-        backdrop.setBoxType_(4)  # custom, filled with the normal window colour
-        backdrop.setBorderWidth_(0)
-        backdrop.setFillColor_(NSColor.windowBackgroundColor())
-        root.addSubview_(backdrop)
+        root.addSubview_(Backdrop.alloc().initWithFrame_(NSMakeRect(0, 0, W, H)))
         self.bubble = Bubble()
         self.character = Character(self.skin, self._character_chose, self._level, self._character_menu)
 
@@ -220,33 +207,28 @@ class AppDelegate(NSObject):
     # ------------------------------------------------------------------ layout
     @objc.python_method
     def _build_sidebar(self, root):
-        side = NSVisualEffectView.alloc().initWithFrame_(NSMakeRect(0, 0, SIDEBAR, H))
-        side.setMaterial_(SIDEBAR_MATERIAL)
-        side.setBlendingMode_(NSVisualEffectBlendingModeBehindWindow)
-        side.setState_(NSVisualEffectStateFollowsWindowActiveState)
+        side = NSView.alloc().initWithFrame_(NSMakeRect(0, 0, SIDEBAR, H))
         root.addSubview_(side)
-        side.addSubview_(label("Core", NSMakeRect(20, H - 82, 170, 22), 15, weight=0.6))
+        side.addSubview_(box(NSMakeRect(SIDEBAR - 1, 0, 1, H), EDGE, None, 0))
+        side.addSubview_(Orb.alloc().initWithFrame_(NSMakeRect(14, H - 98, 52, 52)))
+        side.addSubview_(label("Core", NSMakeRect(76, H - 84, 120, 24), 17, weight=0.6))
         self.tab_rows = {}
         for i, (key, title) in enumerate(TABS):
-            y = H - 124 - i * 34
-            box = NSBox.alloc().initWithFrame_(NSMakeRect(10, y, SIDEBAR - 20, 30))
-            box.setBoxType_(4)  # custom, so it can be filled
-            box.setBorderWidth_(0)
-            box.setCornerRadius_(7)
-            box.setTitlePosition_(0)  # no title
-            side.addSubview_(box)
+            y = H - 142 - i * 34
+            back = box(NSMakeRect(10, y, SIDEBAR - 20, 30), NSColor.clearColor(), NSColor.clearColor(), 8)
+            side.addSubview_(back)
             tab = NSButton.buttonWithTitle_target_action_(title, self, "tabClicked:")
             tab.setFrame_(NSMakeRect(20, y + 3, SIDEBAR - 40, 24))
             tab.setBordered_(False)
             tab.setAlignment_(0)  # left
             tab.setTag_(i)
             side.addSubview_(tab)
-            self.tab_rows[key] = (box, tab)
+            self.tab_rows[key] = (back, tab)
         self.timer_rows = []
         for i in range(3):  # up to 3 timers, soonest on top
             y = 52 + (2 - i) * 22
-            name_view = label("", NSMakeRect(20, y, 110, 20), 12, NSColor.secondaryLabelColor())
-            time_view = label("", NSMakeRect(126, y, 64, 20), 13, NSColor.systemTealColor())
+            name_view = label("", NSMakeRect(20, y, 110, 20), 12, SOFT)
+            time_view = label("", NSMakeRect(126, y, 64, 20), 13, MINT)
             time_view.setFont_(NSFont.monospacedDigitSystemFontOfSize_weight_(13, 0.4))
             time_view.setAlignment_(2)  # right
             for v in (name_view, time_view):
@@ -264,25 +246,26 @@ class AppDelegate(NSObject):
         x = SIDEBAR + 24
         self.dot = label("●", NSMakeRect(x, H - 42, 20, 24), 15, NSColor.systemOrangeColor())
         self.status = label("Starting", NSMakeRect(x + 22, H - 42, 300, 24), 17, weight=0.6)
-        self.detail = label("Loading Whisper…", NSMakeRect(x, H - 64, 440, 20), 13, NSColor.secondaryLabelColor(), 0.0)
+        self.detail = label("Loading Whisper…", NSMakeRect(x, H - 64, 440, 20), 13, SOFT, 0.0)
         for v in (self.dot, self.status, self.detail):
             root.addSubview_(v)
         self.mode_switch = NSSegmentedControl.segmentedControlWithLabels_trackingMode_target_action_(
             ["Hold Option", "Hey Core"], 0, self, "modeChanged:"
         )
+        self.mode_switch.setSelectedSegmentBezelColor_(TEAL)
         self.mode_switch.setFrame_(NSMakeRect(W - 196, H - 46, 172, 26))
         self.mode_switch.setSelectedSegment_(MODES.index(self.mode))
         root.addSubview_(self.mode_switch)
-        line = NSBox.alloc().initWithFrame_(NSMakeRect(SIDEBAR, H - HEADER, W - SIDEBAR, 1))
-        line.setBoxType_(2)  # separator
-        root.addSubview_(line)
+        root.addSubview_(box(NSMakeRect(SIDEBAR, H - HEADER, W - SIDEBAR, 1), EDGE, None, 0))
 
     @objc.python_method
-    def _page(self, title, subtitle):
+    def _page(self, title, subtitle="", more=""):
         page = NSView.alloc().initWithFrame_(NSMakeRect(SIDEBAR, 0, PAGE_W, PAGE_H))
-        page.addSubview_(label(title, NSMakeRect(24, PAGE_H - 50, 400, 30), 22, weight=0.6))
-        sub = label(subtitle, NSMakeRect(24, PAGE_H - 74, PAGE_W - 48, 20), 13, NSColor.secondaryLabelColor(), 0.0)
-        page.addSubview_(sub)
+        name = label(title, NSMakeRect(24, PAGE_H - 50, 400, 30), 22, weight=0.6)
+        page.addSubview_(name)
+        if more:
+            page.addSubview_(info(more, 32 + name.cell().cellSize().width, PAGE_H - 45))
+        page.addSubview_(label(subtitle, NSMakeRect(24, PAGE_H - 74, PAGE_W - 48, 20), 13, SOFT, 0.0))
         return page
 
     @objc.python_method
@@ -296,48 +279,33 @@ class AppDelegate(NSObject):
             col.setEditable_(editable)
             table.addTableColumn_(col)
         table.setRowHeight_(24)
-        table.setUsesAlternatingRowBackgroundColors_(True)
+        table.setBackgroundColor_(NSColor.clearColor())
+        table.setCornerView_(None)
         table.setDataSource_(self)
         table.setDelegate_(self)
         scroll.setDocumentView_(table)
         scroll.setHasVerticalScroller_(True)
-        scroll.setBorderType_(2)  # bezel
+        scroll.setBorderType_(0)
+        scroll.setDrawsBackground_(False)
+        page.addSubview_(box(NSMakeRect(frame.origin.x - 1, frame.origin.y - 1, frame.size.width + 2, frame.size.height + 2), corner=8))
         page.addSubview_(scroll)
         return table
 
     @objc.python_method
     def _build_home(self):
-        page = self._page("Your stats", "Everything since you started. Refreshes each time you open this tab.")
+        page = self._page("Your stats", "All time", HOW_TO)
         self.stat_cards = []
-        card_w, card_h, gap = (PAGE_W - 48 - 32) / 3, 104, 16
+        card_w, card_h, gap = (PAGE_W - 48 - 32) / 3, 140, 16
         for i in range(6):
             x = 24 + (i % 3) * (card_w + gap)
             y = PAGE_H - 106 - card_h - (i // 3) * (card_h + gap)
-            card = NSBox.alloc().initWithFrame_(NSMakeRect(x, y, card_w, card_h))
-            card.setBoxType_(4)
-            card.setBorderWidth_(0)
-            card.setCornerRadius_(12)
-            card.setFillColor_(NSColor.quaternaryLabelColor().colorWithAlphaComponent_(0.12))
-            page.addSubview_(card)
-            value = label("", NSMakeRect(x + 16, y + 52, card_w - 32, 40), 30, weight=0.6)
-            title = label("", NSMakeRect(x + 16, y + 30, card_w - 32, 20), 13, NSColor.labelColor(), 0.2)
-            sub = label("", NSMakeRect(x + 16, y + 12, card_w - 32, 18), 11, NSColor.secondaryLabelColor(), 0.0)
+            page.addSubview_(box(NSMakeRect(x, y, card_w, card_h), corner=14))
+            value = label("", NSMakeRect(x + 18, y + 66, card_w - 30, 42), 30, MINT, 0.5)
+            title = label("", NSMakeRect(x + 18, y + 42, card_w - 30, 20), 13, NSColor.labelColor(), 0.2)
+            sub = label("", NSMakeRect(x + 18, y + 22, card_w - 30, 18), 11, SOFT, 0.0)
             for v in (value, title, sub):
                 page.addSubview_(v)
             self.stat_cards.append((value, title, sub))
-        top_y = PAGE_H - 106 - 2 * card_h - gap - 40
-        page.addSubview_(label("Most used", NSMakeRect(24, top_y, 200, 20), 14, weight=0.6))
-        self.top_actions = NSTextField.wrappingLabelWithString_("")
-        self.top_actions.setFrame_(NSMakeRect(24, top_y - 40, PAGE_W - 48, 38))
-        self.top_actions.setFont_(NSFont.systemFontOfSize_(13))
-        self.top_actions.setTextColor_(NSColor.secondaryLabelColor())
-        page.addSubview_(self.top_actions)
-        page.addSubview_(label("How to use", NSMakeRect(24, top_y - 70, 200, 20), 14, weight=0.6))
-        how = NSTextField.wrappingLabelWithString_(HOW_TO)
-        how.setFrame_(NSMakeRect(24, 10, PAGE_W - 48, top_y - 82))
-        how.setFont_(NSFont.systemFontOfSize_(13))
-        how.setTextColor_(NSColor.secondaryLabelColor())
-        page.addSubview_(how)
         return page
 
     @objc.python_method
@@ -358,30 +326,27 @@ class AppDelegate(NSObject):
                         words_today += n
                         dictations_today += 1
         t = logbook.totals()
-        heard, actions, cost, opened = t["heard"], t["actions"], t["cost"], t["opened"]
+        actions, cost, opened = t["actions"], t["cost"], t["opened"]
         saved = words / TYPING_WPM - words / SPEAKING_WPM
-        saved_text = f"{int(saved // 60)} h {int(saved % 60)} min" if saved >= 60 else f"{saved:.0f} min" if saved >= 1 else f"{saved * 60:.0f} sec"
+        saved_text = f"{int(saved // 60)}h {int(saved % 60)}m" if saved >= 60 else f"{saved:.0f} min" if saved >= 1 else f"{saved * 60:.0f} sec"
         names = {row[0]: row[1] for row in getattr(self, "apps", [])}
         fav = max(opened, key=opened.get) if opened else None
         cards = (
-            (saved_text, "Time saved", f"vs typing at {TYPING_WPM} words a minute"),
+            (saved_text, "Time saved", ""),
             (f"{words:,}", "Words dictated", f"{words_today:,} today"),
             (f"{dictations:,}", "Dictations", f"{dictations_today:,} today"),
-            (f"{sum(actions.values()):,}", "Commands done", f"from {heard:,} things Core heard"),
-            (names.get(fav, fav or "None yet"), "Most opened app", f"opened {opened[fav]} times" if fav else "Say \u201cHey Core, open Spotify\u201d"),
-            (f"${cost:.4f}", "Spent on Jev", "TypeSafe, all time"),
+            (f"{sum(actions.values()):,}", "Commands done", ""),
+            (names.get(fav, fav or "None yet"), "Favourite app", f"{opened[fav]:,} times" if fav else ""),
+            (f"${cost:.4f}", "Spent on Jev", ""),
         )
         for (value, title, sub), (v, t, s) in zip(self.stat_cards, cards):
             value.setStringValue_(v)
             title.setStringValue_(t)
             sub.setStringValue_(s)
-        top = sorted(actions.items(), key=lambda kv: -kv[1])[:6]
-        self.top_actions.setStringValue_("   \u00b7   ".join(f"{ACTION_NAMES.get(a, a.replace('_', ' ').capitalize())}  {n}" for a, n in top)
-                                         or "Nothing yet. Say \u201cHey Core\u201d and a command to get started.")
 
     @objc.python_method
     def _build_dictionary(self):
-        page = self._page("Dictionary", "Words the transcriber gets wrong. Anything under “heard as” is swapped for the word.")
+        page = self._page("Dictionary", "Fixes for words Core gets wrong.", "Anything under \u201cheard as\u201d is swapped for the word on the left. Double-click one to change it.")
         self.search = NSSearchField.alloc().initWithFrame_(NSMakeRect(PAGE_W - 224, PAGE_H - 48, 200, 26))
         self.search.setPlaceholderString_("Search")
         self.search.setTarget_(self)
@@ -398,10 +363,10 @@ class AppDelegate(NSObject):
         page.addSubview_(button("Add word", self, "addWord:", NSMakeRect(550, top - 2, 116, 30)))
 
         self.table = self._table(page, NSMakeRect(24, 56, PAGE_W - 48, top - 70),
-                                 (("word", "Word", 170), ("heard", "Heard as (double-click to edit)", 440)))
+                                 (("word", "Word", 170), ("heard", "Heard as", 440)))
 
-        page.addSubview_(button("Remove", self, "removeWord:", NSMakeRect(20, 14, 100, 30)))
-        self.dict_message = label("", NSMakeRect(130, 20, 400, 20), 12, NSColor.secondaryLabelColor(), 0.0)
+        page.addSubview_(button("Remove", self, "removeWord:", NSMakeRect(24, 14, 96, 30)))
+        self.dict_message = label("", NSMakeRect(130, 20, 400, 20), 12, SOFT, 0.0)
         page.addSubview_(self.dict_message)
         self.vocab = [[w, list(alts)] for w, alts in read_vocab().items()]
         self._filter_vocab()
@@ -409,7 +374,7 @@ class AppDelegate(NSObject):
 
     @objc.python_method
     def _build_apps(self):
-        page = self._page("Apps", "What Core can open, quit, hide, minimise or switch to. Restart Core after changes (Cmd+Q, reopen).")
+        page = self._page("Apps", "What Core can open and control.", "Core can open, quit, hide, minimise or switch to these.\n\nAfter a change, press Cmd+Q and open Core again. Double-click a row to edit it.")
         top = PAGE_H - 118
         self.new_say = text_field(NSMakeRect(24, top, 140, 26), "Name you say")
         self.new_app = text_field(NSMakeRect(172, top, 170, 26), "App name")
@@ -420,9 +385,9 @@ class AppDelegate(NSObject):
             page.addSubview_(v)
         page.addSubview_(button("Add app", self, "addApp:", NSMakeRect(550, top - 2, 116, 30)))
         self.apps_table = self._table(page, NSMakeRect(24, 56, PAGE_W - 48, top - 70),
-                                      (("say", "Name you say", 130), ("app", "App", 170), ("heard", "Heard as (double-click to edit)", 310)))
-        page.addSubview_(button("Remove", self, "removeApp:", NSMakeRect(20, 14, 100, 30)))
-        self.apps_message = label("", NSMakeRect(130, 20, 500, 20), 12, NSColor.secondaryLabelColor(), 0.0)
+                                      (("say", "Name you say", 130), ("app", "App", 170), ("heard", "Heard as", 310)))
+        page.addSubview_(button("Remove", self, "removeApp:", NSMakeRect(24, 14, 96, 30)))
+        self.apps_message = label("", NSMakeRect(130, 20, 500, 20), 12, SOFT, 0.0)
         page.addSubview_(self.apps_message)
         with open(APPS_FILE, encoding="utf-8") as f:
             raw = json.load(f)
@@ -433,93 +398,91 @@ class AppDelegate(NSObject):
 
     @objc.python_method
     def _build_history(self):
-        page = self._page("Dictation history", "Everything you\u2019ve dictated, newest first. Kept on this Mac only.")
+        page = self._page("Dictation history", "Newest first, kept on this Mac.")
         self.hist_table = self._table(page, NSMakeRect(24, 56, PAGE_W - 48, PAGE_H - 146),
                                       (("time", "When", 130), ("text", "Text", 480)), editable=False)
-        page.addSubview_(button("Copy", self, "copyHistory:", NSMakeRect(20, 14, 100, 30)))
-        self.hist_message = label("", NSMakeRect(130, 20, 500, 20), 12, NSColor.secondaryLabelColor(), 0.0)
+        page.addSubview_(button("Copy", self, "copyHistory:", NSMakeRect(24, 14, 96, 30)))
+        self.hist_message = label("", NSMakeRect(130, 20, 500, 20), 12, SOFT, 0.0)
         page.addSubview_(self.hist_message)
         self.history = []
         return page
 
     @objc.python_method
     def _build_privacy(self):
-        page = self._page("Privacy", "In Hey Core mode the mic is always on, but it\u2019s heard on your Mac first. Only this ever leaves it.")
-        y = PAGE_H - 110
-        for title, body in PRIVACY:
-            page.addSubview_(label(title, NSMakeRect(24, y, PAGE_W - 48, 20), 14, weight=0.6))
-            text = NSTextField.wrappingLabelWithString_(body)
-            text.setFont_(NSFont.systemFontOfSize_(13))
-            tall = text.cell().cellSizeForBounds_(NSMakeRect(0, 0, PAGE_W - 48, 1000)).height
-            text.setFrame_(NSMakeRect(24, y - 2 - tall, PAGE_W - 48, tall))
-            text.setTextColor_(NSColor.secondaryLabelColor())
-            page.addSubview_(text)
-            y -= tall + 40
-        self.keep_menu = self._choice(page, 14, "Keep recordings and log for", "Your dictation history and memories are always kept.",
+        page = self._page("Privacy", "What stays here, and what gets sent where.",
+                          "In Hey Core mode the mic is always on, but it\u2019s heard on your Mac first. Only what\u2019s listed here ever leaves it.")
+        for i, (title, short, full) in enumerate(PRIVACY):
+            y = PAGE_H - 160 - i * 76
+            page.addSubview_(box(NSMakeRect(24, y, PAGE_W - 48, 64)))
+            page.addSubview_(label(title, NSMakeRect(40, y + 33, PAGE_W - 130, 20), 14, weight=0.5))
+            page.addSubview_(label(short, NSMakeRect(40, y + 12, PAGE_W - 130, 18), 12, SOFT, 0.0))
+            page.addSubview_(info(full, PAGE_W - 62, y + 21, 420))
+        self.keep_menu = self._choice(page, 14, "Keep recordings and log for", "Dictation history and memories always stay.",
                                       [n for n, _ in KEEP_FOR], [d for _, d in KEEP_FOR].index(self.keep_days), "keepChanged:")
         return page
 
     @objc.python_method
     def _build_settings(self):
-        page = self._page("Settings", "Microphone, character and voices. Changes are saved as you make them.")
+        page = self._page("Settings", "Saved as you change them.")
         y = PAGE_H - 134
-        self.mic_menu = self._choice(page, y, "Microphone", "Plugged in a new one? Restart Core to see it here.", [], -1, "micChanged:")
-        self.mic_message = label("", NSMakeRect(24, y - 20, PAGE_W - 48, 18), 11, NSColor.secondaryLabelColor(), 0.0)
+        self.mic_menu = self._choice(page, y, "Microphone", "Restart Core to see a new one.", [], -1, "micChanged:")
+        self.mic_message = label("", NSMakeRect(24, y - 20, PAGE_W - 48, 18), 11, SOFT, 0.0)
         page.addSubview_(self.mic_message)
-        self.enter_box = self._switch(page, y - 62, "Press Enter after pasting", "Sends your dictation straight away, so you don't have to touch the keyboard.",
+        self.enter_box = self._switch(page, y - 62, "Press Enter after pasting", "Sends your dictation straight away.",
                                       self.auto_enter, "autoEnterChanged:")
-        self.whisper_menu = self._choice(page, y - 102, "Hearing you", "Whisper, on your Mac. Small uses about 1 GB less memory.",
+        self.whisper_menu = self._choice(page, y - 102, "Hearing you", "Runs on your Mac. Small saves about 1 GB of memory.",
                                          [n for n, _ in WHISPERS], [m for _, m in WHISPERS].index(self.whisper), "whisperChanged:")
-        self.stt_menu = self._choice(page, y - 142, "Transcribing", "What writes down your dictation. The other one is the backup.",
+        self.stt_menu = self._choice(page, y - 142, "Transcribing", "For dictation. The other one is the backup.",
                                      [n for n, _ in STT_MODELS], [m for _, m in STT_MODELS].index(self.stt_model), "sttModelChanged:")
-        self.voice_menu = self._choice(page, y - 182, "Conversation voice", "Fish Live 3. Used from the next chat.",
+        self.voice_menu = self._choice(page, y - 182, "Conversation voice", "From the next chat.",
                                        [n for n, _ in VOICES], [v for _, v in VOICES].index(self.chat_voice), "chatVoiceChanged:")
-        self.tts_menu = self._choice(page, y - 222, "Quick reply model", "The Fish model that answers commands.",
+        self.tts_menu = self._choice(page, y - 222, "Quick reply model", "For answering commands.",
                                      [n for n, _ in TTS_MODELS], [m for _, m in TTS_MODELS].index(self.tts_model), "ttsModelChanged:")
-        self.skin_menu = self._choice(page, y - 262, "Character", "Click to talk, drag to move, right click for more.",
+        self.skin_menu = self._choice(page, y - 262, "Character", "Right click him for more.",
                                       [n for _, n in SKINS], [k for k, _ in SKINS].index(self.skin), "skinChanged:")
-        self.words_box = self._switch(page, y - 302, "Show words", "The text beside Core while you talk. Problems still show.",
+        self.words_box = self._switch(page, y - 302, "Show words", "Beside Core while you talk.",
                                       self.character.words, "wordsChanged:")
-        self.chime_box = self._switch(page, y - 342, "Soft chime", "Plays when a conversation starts and ends.", self.chime, "chimeChanged:")
-        self.read_box = self._switch(page, y - 382, "Read out Claude\u2019s replies", "A short summary after you send something to a linked Claude chat.",
+        self.chime_box = self._switch(page, y - 342, "Soft chime", "When a chat starts and ends.", self.chime, "chimeChanged:")
+        self.read_box = self._switch(page, y - 382, "Read out Claude\u2019s replies", "A short summary from your linked chat.",
                                      linked.READ_OUT, "readOutChanged:")
         return page
 
     @objc.python_method
     def _build_persona(self):
-        page = self._page("Personality", "How Core talks and what he knows about you. Used from the next chat or question.")
+        page = self._page("Personality", "Used from the next chat or question.")
         self.persona_boxes = []
         for title, note, text, y, height in (
-                ("How he talks", "His manner, humour and how long his answers are.", personality.load()[0], 232, 158),
-                ("About you", "Your name, what you do, what you like. Leave out anything private, it's sent along with your chats.", personality.load()[1], 62, 112)):
+                ("How he talks", "Manner, humour and how long his answers are.", personality.load()[0], 232, 158),
+                ("About you", "Name, work, what you like. It\u2019s sent with your chats, so nothing private.", personality.load()[1], 62, 112)):
             page.addSubview_(label(title, NSMakeRect(24, y + height + 22, 300, 20), 14, weight=0.6))
-            page.addSubview_(label(note, NSMakeRect(24, y + height + 5, PAGE_W - 48, 18), 11, NSColor.secondaryLabelColor(), 0.0))
+            page.addSubview_(label(note, NSMakeRect(24, y + height + 5, PAGE_W - 48, 18), 11, SOFT, 0.0))
             scroll = NSScrollView.alloc().initWithFrame_(NSMakeRect(24, y, PAGE_W - 48, height))
             scroll.setHasVerticalScroller_(True)
-            scroll.setBorderType_(2)  # bezel
+            scroll.setBorderType_(0)
+            scroll.setDrawsBackground_(False)
+            page.addSubview_(box(NSMakeRect(23, y - 1, PAGE_W - 46, height + 2), corner=8))
             size = scroll.contentSize()
-            box = NSTextView.alloc().initWithFrame_(NSMakeRect(0, 0, size.width, size.height))
-            box.setRichText_(False)
-            box.setAllowsUndo_(True)
-            box.setFont_(NSFont.systemFontOfSize_(13))
-            box.setTextContainerInset_((6, 8))
-            box.setAutoresizingMask_(2)  # follows the width
-            box.setString_(text)
-            scroll.setDocumentView_(box)
+            words = NSTextView.alloc().initWithFrame_(NSMakeRect(0, 0, size.width, size.height))
+            words.setDrawsBackground_(False)
+            words.setRichText_(False)
+            words.setAllowsUndo_(True)
+            words.setFont_(NSFont.systemFontOfSize_(13))
+            words.setTextContainerInset_((6, 8))
+            words.setAutoresizingMask_(2)  # follows the width
+            words.setString_(text)
+            scroll.setDocumentView_(words)
             page.addSubview_(scroll)
-            self.persona_boxes.append(box)
-        page.addSubview_(button("Save", self, "savePersona:", NSMakeRect(PAGE_W - 116, 18, 96, 30)))
-        page.addSubview_(button("Use original manner", self, "resetPersona:", NSMakeRect(PAGE_W - 286, 18, 164, 30)))
-        self.persona_message = label("", NSMakeRect(24, 23, 370, 20), 12, NSColor.secondaryLabelColor(), 0.0)
+            self.persona_boxes.append(words)
+        page.addSubview_(button("Save", self, "savePersona:", NSMakeRect(PAGE_W - 120, 16, 96, 30)))
+        page.addSubview_(button("Use original manner", self, "resetPersona:", NSMakeRect(PAGE_W - 292, 16, 164, 30)))
+        self.persona_message = label("", NSMakeRect(24, 23, 370, 20), 12, SOFT, 0.0)
         page.addSubview_(self.persona_message)
         return page
 
     @objc.python_method
     def _build_memory(self):
-        page = self._page("Memory", "Say \u201cHey Core, remember that\u2026\u201d and it shows up here. Double-click one to change it.")
-        self.memory_box = NSButton.checkboxWithTitle_target_action_("Remember things", self, "memorySwitched:")
-        self.memory_box.setFrame_(NSMakeRect(PAGE_W - 154, PAGE_H - 46, 134, 24))
-        self.memory_box.setState_(1 if memory.ON else 0)
+        page = self._page("Memory", "Say \u201cHey Core, remember that\u2026\u201d", "Double-click a memory to change it. Pin the ones he should always keep in mind.")
+        self.memory_box = checkbox("Remember things", self, "memorySwitched:", NSMakeRect(PAGE_W - 154, PAGE_H - 46, 134, 24), memory.ON)
         page.addSubview_(self.memory_box)
         top = PAGE_H - 118
         self.new_memory = text_field(NSMakeRect(24, top, 518, 26), "Something to remember, like \u201cI like my coffee black\u201d")
@@ -528,13 +491,13 @@ class AppDelegate(NSObject):
         page.addSubview_(self.new_memory)
         page.addSubview_(button("Remember", self, "addMemory:", NSMakeRect(550, top - 2, 116, 30)))
         self.memory_table = self._table(page, NSMakeRect(24, 56, PAGE_W - 48, top - 70),
-                                        (("text", "What he remembers", 430), ("when", "Since", 95), ("pinned", "Pinned", 64)))
+                                        (("text", "What he remembers", 410), ("when", "Since", 95), ("pinned", "Pinned", 76)))
         for ident in ("when", "pinned"):
             self.memory_table.tableColumnWithIdentifier_(ident).setEditable_(False)
-        page.addSubview_(button("Forget", self, "forgetMemory:", NSMakeRect(20, 14, 90, 30)))
-        self.pin_button = button("Pin", self, "pinMemory:", NSMakeRect(112, 14, 80, 30))
+        page.addSubview_(button("Forget", self, "forgetMemory:", NSMakeRect(24, 14, 86, 30)))
+        self.pin_button = button("Pin", self, "pinMemory:", NSMakeRect(118, 14, 76, 30))
         page.addSubview_(self.pin_button)
-        self.memory_message = label("", NSMakeRect(202, 20, PAGE_W - 226, 20), 12, NSColor.secondaryLabelColor(), 0.0)
+        self.memory_message = label("", NSMakeRect(202, 20, PAGE_W - 226, 20), 12, SOFT, 0.0)
         page.addSubview_(self.memory_message)
         self.memories = []
         return page
@@ -665,24 +628,22 @@ class AppDelegate(NSObject):
     @objc.python_method
     def _switch(self, page, y, title, note, on, action):
         page.addSubview_(label(title, NSMakeRect(24, y + 16, 300, 20), 14, weight=0.6))
-        page.addSubview_(label(note, NSMakeRect(24, y - 2, PAGE_W - 120, 18), 11, NSColor.secondaryLabelColor(), 0.0))
-        box = NSButton.checkboxWithTitle_target_action_("", self, action)
-        box.setFrame_(NSMakeRect(PAGE_W - 44, y + 9, 24, 24))
-        box.setState_(1 if on else 0)
-        page.addSubview_(box)
-        return box
+        page.addSubview_(label(note, NSMakeRect(24, y - 2, PAGE_W - 120, 18), 11, SOFT, 0.0))
+        tick = checkbox("", self, action, NSMakeRect(PAGE_W - 44, y + 9, 24, 24), on)
+        page.addSubview_(tick)
+        return tick
 
     @objc.python_method
     def _choice(self, page, y, title, note, names, selected, action):
         page.addSubview_(label(title, NSMakeRect(24, y + 16, 300, 20), 14, weight=0.6))
-        page.addSubview_(label(note, NSMakeRect(24, y - 2, 330, 18), 11, NSColor.secondaryLabelColor(), 0.0))
-        menu = NSPopUpButton.alloc().initWithFrame_pullsDown_(NSMakeRect(360, y + 4, 306, 26), False)
-        menu.addItemsWithTitles_(names)
-        menu.selectItemAtIndex_(selected)
-        menu.setTarget_(self)
-        menu.setAction_(action)
-        page.addSubview_(menu)
-        return menu
+        page.addSubview_(label(note, NSMakeRect(24, y - 2, 330, 18), 11, SOFT, 0.0))
+        picker = menu(NSMakeRect(360, y + 4, 306, 28))
+        picker.addItemsWithTitles_(names)
+        picker.selectItemAtIndex_(selected)
+        picker.setTarget_(self)
+        picker.setAction_(action)
+        page.addSubview_(picker)
+        return picker
 
     @objc.python_method
     def _level(self, pose):
@@ -729,27 +690,21 @@ class AppDelegate(NSObject):
 
     @objc.python_method
     def _build_brain(self):
-        page = self._page("Brain", "Who thinks up the replies in a conversation. Fish Audio always does the talking.")
+        page = self._page("Brain", "Who thinks up Core\u2019s replies in a chat.", BRAIN_INFO)
         y = PAGE_H - 140
-        self.brain_menu = self._choice(page, y, "Use", "Used from the next chat.", [b[1] for b in BRAINS],
+        self.brain_menu = self._choice(page, y, "Use", "From the next chat.", [b[1] for b in BRAINS],
                                        [b[0] for b in BRAINS].index(self.brain), "brainChanged:")
         self.plan_rows = {}
         for i, (kind, plan) in enumerate(PLANS.items()):
             row = y - 80 - i * 64
             page.addSubview_(label(plan["name"], NSMakeRect(24, row + 16, 300, 20), 14, weight=0.6))
-            status = label("Checking\u2026", NSMakeRect(24, row - 2, 430, 18), 11, NSColor.secondaryLabelColor(), 0.0)
+            status = label("Checking\u2026", NSMakeRect(24, row - 2, 430, 18), 11, SOFT, 0.0)
             page.addSubview_(status)
-            connector = button("Connect", self, "connectPlan:", NSMakeRect(PAGE_W - 156, row + 4, 136, 30))
+            connector = button("Connect", self, "connectPlan:", NSMakeRect(PAGE_W - 160, row + 4, 136, 30))
             connector.setTag_(i)
             page.addSubview_(connector)
             self.plan_rows[kind] = (status, connector)
-        note = NSTextField.wrappingLabelWithString_(
-            "Core runs the official Claude Code or Codex app on your Mac with your own login, and never sees your password. "
-            "Chats count towards your plan's usual limits. If a plan stops answering, Core tells you and uses OpenRouter for the rest of that chat.")
-        note.setFrame_(NSMakeRect(24, y - 270, PAGE_W - 48, 60))
-        note.setFont_(NSFont.systemFontOfSize_(12))
-        note.setTextColor_(NSColor.secondaryLabelColor())
-        page.addSubview_(note)
+        page.addSubview_(label("Uses your own login and your plan\u2019s limits.", NSMakeRect(24, y - 200, PAGE_W - 48, 18), 12, SOFT, 0.0))
         return page
 
     def brainChanged_(self, sender):
@@ -781,7 +736,7 @@ class AppDelegate(NSObject):
         app = PLANS[kind]["app"]
         text.setStringValue_({"in": f"Connected through {app}", "out": f"{app} is installed, but not signed in to a plan",
                               "missing": f"Needs {app}. Install it, then come back here"}[status])
-        text.setTextColor_(NSColor.systemGreenColor() if status == "in" else NSColor.secondaryLabelColor())
+        text.setTextColor_(MINT if status == "in" else SOFT)
         connector.setTitle_({"in": "Change account", "out": "Connect", "missing": f"Get {app}"}[status])
 
     def connectPlan_(self, sender):
@@ -841,18 +796,18 @@ class AppDelegate(NSObject):
 
     @objc.python_method
     def _build_keys(self):
-        page = self._page("Keys", "Saved in your Mac Keychain. A key in .env wins over these. Existing keys stay hidden.")
+        page = self._page("Keys", "Kept in your Mac\u2019s Keychain.", "Keys you\u2019ve already saved stay hidden. If the same key is in a .env file, that one is used.")
         self.key_fields = {}
         for i, (title, key_name, use) in enumerate(KEY_ROWS):
             y = PAGE_H - 140 - i * 64
             page.addSubview_(label(title, NSMakeRect(24, y + 16, 160, 20), 14, weight=0.6))
-            page.addSubview_(label(use, NSMakeRect(24, y - 2, 330, 18), 11, NSColor.secondaryLabelColor(), 0.0))
+            page.addSubview_(label(use, NSMakeRect(24, y - 2, 330, 18), 11, SOFT, 0.0))
             placeholder = "Already configured" if get_secret(key_name) else ("Optional" if key_name in OPTIONAL else "Paste key")
             field = text_field(NSMakeRect(360, y + 4, 306, 26), placeholder, secure=True)
             page.addSubview_(field)
             self.key_fields[key_name] = field
         y = PAGE_H - 140 - len(KEY_ROWS) * 64
-        page.addSubview_(button("Save keys", self, "saveSettings:", NSMakeRect(PAGE_W - 136, y + 8, 116, 30)))
+        page.addSubview_(button("Save keys", self, "saveSettings:", NSMakeRect(PAGE_W - 140, y + 8, 116, 30)))
         self.settings_message = label("", NSMakeRect(24, y + 14, 480, 20), 12, NSColor.systemRedColor(), 0.0)
         page.addSubview_(self.settings_message)
         return page
@@ -875,9 +830,11 @@ class AppDelegate(NSObject):
             self._check_plans()
         for name, page in self.pages.items():
             page.setHidden_(name != key)
-        for name, (box, tab) in self.tab_rows.items():
+        for name, (back, tab) in self.tab_rows.items():
             on = name == key
-            box.setFillColor_(NSColor.quaternaryLabelColor() if on else NSColor.clearColor())
+            back.setFillColor_(colour("9ff5ea", 0.1) if on else NSColor.clearColor())
+            back.setBorderColor_(colour("9ff5ea", 0.28) if on else NSColor.clearColor())
+            tab.setContentTintColor_(MINT if on else SOFT)
             tab.setFont_(NSFont.systemFontOfSize_weight_(13, 0.5 if on else 0.0))
 
     def showSettings_(self, _sender):
@@ -1063,7 +1020,7 @@ class AppDelegate(NSObject):
                 return
             import keys
             keys.reload()
-            self.settings_message.setTextColor_(NSColor.secondaryLabelColor())
+            self.settings_message.setTextColor_(SOFT)
             self.settings_message.setStringValue_("Saved")
             self._start_worker()
         except Exception as exc:
