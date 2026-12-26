@@ -1,7 +1,6 @@
 """Live conversation: Fish Live 3 listens and speaks, the LLM writes the replies and runs commands on the Mac."""
 import collections
 import json
-import os
 import queue
 import re
 import threading
