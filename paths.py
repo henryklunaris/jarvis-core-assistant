@@ -6,11 +6,12 @@ DATA = os.path.expanduser("~/Library/Application Support/Core")
 HISTORY = os.path.join(DATA, "dictations.jsonl")
 FAILED_DIR = os.path.join(DATA, "failed dictations")  # audio of any part that couldn't be written down
 CLIPS_DIR = os.path.join(DATA, "ignored phrases")  # what it heard that wasn't for Core, to improve "Hey Core"
+CHATS_DIR = os.path.join(DATA, "chat recordings")  # Core's side of live chats, only while RECORD_CHATS is on
 LOG_FILE = os.path.join(DATA, "core.log")
 os.makedirs(DATA, exist_ok=True)
 
 
-def tidy(days, folders=(CLIPS_DIR, FAILED_DIR)):
+def tidy(days, folders=(CLIPS_DIR, FAILED_DIR, CHATS_DIR)):
     """Deletes Core's own recordings older than this many days, 0 keeps them all. Never touches your text or Hey Jev's folders."""
     if days <= 0:
         return 0

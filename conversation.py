@@ -1,10 +1,12 @@
 """Live conversation: Fish Live 3 listens and speaks, the LLM writes the replies and runs commands on the Mac."""
 import collections
 import json
+import os
 import queue
 import re
 import threading
 import time
+import wave
 
 import numpy as np
 import requests
@@ -13,9 +15,11 @@ import sounddevice as sd
 import hands
 import personality
 from brains import BrainError, make_brain
+from paths import CHATS_DIR
 
 LLM_URL = "https://openrouter.ai/api/v1/chat/completions"
 MIC_RATE, VOICE_RATE = 16000, 24000
+RECORD_CHATS = False  # for testing: keeps Core's voice from each live chat, never the microphone
 MIC_BLOCK = 640  # 40ms, Fish wants 20 to 100ms at a time
 IDLE_SECS = 60  # hangs up by itself, since silence is billed too
 KEEP_TURNS = 20
@@ -40,6 +44,40 @@ TOOLS = [
     {"type": "function", "function": {"name": "end_chat", "description": "End the conversation when the user is finished.",
                                       "parameters": {"type": "object", "properties": {}}}},
 ]
+
+
+class Tape:
+    """Core's voice exactly as Fish sent it, plus a list of what happened when."""
+    def __init__(self):
+        self.sound = self.notes = None
+        if not RECORD_CHATS:
+            return
+        try:
+            os.makedirs(CHATS_DIR, exist_ok=True)
+            path = os.path.join(CHATS_DIR, time.strftime("%Y-%m-%d %H-%M-%S"))
+            self.sound, self.notes, self.size = wave.open(path + ".wav", "wb"), open(path + ".txt", "w", encoding="utf-8"), 0
+            self.sound.setnchannels(1)
+            self.sound.setsampwidth(2)
+            self.sound.setframerate(VOICE_RATE)
+        except OSError as exc:
+            print(f"  can't record this chat: {exc}")
+            self.sound = None
+
+    def hear(self, event):
+        if not self.sound:
+            return
+        if event.type == "audio":
+            self.sound.writeframes(event.data)
+            self.size += len(event.data)
+        else:
+            words = getattr(event, "text", None) or getattr(event, "heard_text", None) or ""
+            self.notes.write(f"{self.size / 2 / VOICE_RATE:7.2f}s  {event.type}  {getattr(event, 'kind', '') or ''}  {words}\n")
+
+    def close(self):
+        if self.sound:
+            self.sound.close()
+            self.notes.close()
+            self.sound = None
 
 
 class Turn:
@@ -166,11 +204,11 @@ class Conversation:
 
     # ------------------------------------------------------------------ the call
     def _run(self, audio_source, play):
-        streams, problem = [], None
+        streams, problem, tape = [], None, Tape()
         started = time.time()
         try:
             from fishaudio import DuplexAudioConfig, DuplexTurns, FishAudio
-            from fishaudio.types.duplex import DuplexBackchannel, DuplexVoice
+            from fishaudio.types.duplex import DuplexVoice
             print("\n[chat: connecting]")
             self.notify("Thinking", "Connecting\u2026")
             if audio_source is None:
@@ -185,11 +223,12 @@ class Conversation:
                 audio=DuplexAudioConfig(encoding="pcm_s16le", sample_rate=MIC_RATE, output_sample_rate=VOICE_RATE, noise_cancellation=True),
                 voice=DuplexVoice(reference_id=self.settings["voice"]),
                 turns=DuplexTurns(eager=not self.plan),  # a plan only thinks once you've finished, so nothing is wasted
-                backchannel=DuplexBackchannel(strength=1),  # 1 to 10, how often he says "yeah" or "okay" while you talk or pause
+                own_speech="quiet",  # no "yeah" or "alright" of its own, "natural" brings them back
                 session_ending=True,
             ) as call:
                 self.call = call
                 for event in call:
+                    tape.hear(event)
                     self._handle(event, play)
                     if self.ending or self.hanging_up and not self.speaking:
                         break
@@ -207,6 +246,7 @@ class Conversation:
                 self.current.cancelled.set()
             for stream in streams:
                 stream.close()
+            tape.close()
             if not self.paused:
                 self._drop_plan()
             self.call, self.active, LIVE["on"] = None, False, False
@@ -231,7 +271,7 @@ class Conversation:
     def _handle(self, event, play):
         kind = event.type
         if kind == "audio":
-            if play:
+            if play and self.speaking:  # outside a reply it's only Fish adding "yeah" or "alright" by itself
                 with self.lock:
                     self.playback += event.data
         elif kind == "session.started":
@@ -485,7 +525,7 @@ class Conversation:
             except ValueError:
                 self.reach.drop_draft()
                 return "That wasn't readable, try again."
-            self.notify("Doing it", {"look_at_app": "Having a look", "type_in_app": "Typing", "scroll_app": "Scrolling"}.get(name, "Clicking"))
+            self.notify("Doing it", {"look_at_app": "Having a look", "type_in_app": "Typing", "change_text": "Changing it", "scroll_app": "Scrolling"}.get(name, "Clicking"))
             t = time.time()
             try:
                 result = self.reach.use(name, arguments, lambda: self.ending or stopped())

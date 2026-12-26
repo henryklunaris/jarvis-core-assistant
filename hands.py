@@ -178,11 +178,13 @@ class Hands:
             time.sleep(0.3)  # these only start describing their pages once something asks
             found = self._read(window)
         words = [w for w in re.findall(r"\w+", find.lower()) if len(w) > 1]
+        notes = [i for i in found if i.kind == "text box" and not i.secret] if app.bundleIdentifier() in NOTE_APPS else []
         if words:
             found += self._menus(root)
             phrase = " ".join(find.lower().split())
             score = lambda i: sum(w in f"{i.name} {i.kind}".lower() for w in words) + 5 * (phrase in i.name.lower())
             found = sorted((i for i in found if score(i)), key=lambda i: (-score(i), len(i.name)))  # the closest and shortest names first
+            found += [i for i in notes if i not in found]
         self.app, self.items = app.processIdentifier(), {}
         lines, size = [], 0
         for item in found:
@@ -199,6 +201,10 @@ class Hands:
         empty = "Nothing matches that. Look without find to see everything." if words else "This app doesn't describe its controls, so you can't use it yet."
         if app.bundleIdentifier() == "com.spotify.client" and not self.page:
             more += "\nSpotify hides what's in its window. To play something, use mac_command, like 'play Queen on Spotify'. Only its menus work here."
+        for number, item in self.items.items():
+            if item in notes:
+                whole = str(attribute(item.element, "AXValue") or "")
+                more += f"\nEverything written in {number}:\n{whole[:3000]}{'... (there is more)' if len(whole) > 3000 else ''}" if whole else f"\n{number} is empty."
         return f"{app.localizedName()}{f', window {chr(34)}{title}{chr(34)}' if title else ''}. {NOTE}\n" + ("\n".join(lines) or empty) + more
 
     @staticmethod
@@ -304,6 +310,8 @@ class Hands:
                 box = live.box = self._focused()
                 if not box or box.kind not in TYPEABLE or box.secret or item.element != box.element and overlaps(item.frame, box.frame or item.frame) is False:
                     raise RuntimeError("the text box didn't take the click")
+                if live.number is not None:
+                    self._go_to_end(app, box, live.text)
                 while not cancelled():
                     piece = live.text[len(live.typed):len(live.typed) + 4]
                     if piece:
@@ -385,6 +393,8 @@ class Hands:
         elif name == "type_in_app":
             stopped = self._type(app, item, str(arguments.get("text") or ""), bool(arguments.get("enter")), cancelled)
             did = "Typed it" + (" and pressed Enter" if arguments.get("enter") else "")
+        elif name == "change_text":
+            stopped, did = self._change(app, item, str(arguments.get("find") or ""), str(arguments.get("replace") or ""), cancelled), "Changed it"
         elif name == "press_key":
             stopped, did = self._key(app, str(arguments.get("key") or "").lower(), cancelled), f"Pressed {arguments.get('key')}"
         elif name == "scroll_app":
@@ -507,6 +517,8 @@ class Hands:
             raise RuntimeError("password boxes are off limits")
         if item and item.element != box.element and overlaps(item.frame, box.frame or item.frame) is False:
             raise RuntimeError("the text box didn't take the click")
+        if item and text:
+            self._go_to_end(app, box, text)
         if enter and not self._plain_enter(app, box):
             if text and self.approved and self.approved[1] == "key":
                 raise RuntimeError("the text is already typed, so use press_key with enter for the step they said yes to")
@@ -525,6 +537,57 @@ class Hands:
             time.sleep(0.25)
             self._press(app, *KEYS["enter"])
         return "Cancelled part way through." if cancelled() else None
+
+    @staticmethod
+    def _select(box, start, length):
+        """Highlights part of what's in a box. Positions count the way macOS does, where an emoji is two."""
+        return AX.AXUIElementSetAttributeValue(box, "AXSelectedTextRange", AX.AXValueCreate(AX.kAXValueCFRangeType, (start, length))) == 0
+
+    def _go_to_end(self, app, box, text):
+        """Notes get added to at the end, on a new line, never on top of what's there."""
+        written = str(attribute(box.element, "AXValue") or "")
+        if app.bundleIdentifier() in NOTE_APPS and box.kind == "text box" and written.strip():
+            self._select(box.element, len(written.encode("utf-16-le")) // 2, 0)
+            if not written.endswith("\n") and not text.startswith("\n"):
+                self._press(app, *KEYS["enter"])
+
+    def _change(self, app, item, find, replace, cancelled):
+        """Highlights just the words that are wrong and types over them."""
+        if not item or item.kind not in TYPEABLE:
+            raise RuntimeError("give the number of the text box it's in")
+        if not find:
+            raise RuntimeError("say which words to change")
+        if len(replace) > 2000:
+            raise RuntimeError("that's too long, keep it under 2,000 characters")
+        stopped = self._click(item, False, cancelled)
+        if stopped:
+            return stopped
+        time.sleep(0.15)
+        box = self._focused()
+        if not box or box.secret or box.element != item.element:
+            raise RuntimeError("the text box didn't take the click")
+        written = str(attribute(box.element, "AXValue") or "")
+        if written.count(find) != 1:
+            raise RuntimeError(f"{find[:60]!r} is in there {written.count(find)} times, so copy a longer bit exactly as it's written" if find in written
+                               else f"{find[:60]!r} isn't in there, copy it exactly as it's written")
+        before, after = written.split(find)
+        if not self._select(box.element, len(before.encode("utf-16-le")) // 2, len(find.encode("utf-16-le")) // 2):
+            raise RuntimeError("this app doesn't let Core highlight text")
+        time.sleep(0.35)  # long enough to see what's about to change
+        if attribute(box.element, "AXSelectedText") != find:
+            raise RuntimeError("the wrong words got highlighted, so nothing was changed")
+        if cancelled():
+            return "Cancelled, don't do it."
+        replace = replace if app.bundleIdentifier() in NOTE_APPS else " ".join(replace.split())  # elsewhere a new line could send it
+        if replace:
+            for i in range(0, len(replace), 4):  # finishes even if they say stop, so it isn't left half changed
+                self._letters(app, replace[i:i + 4])
+                time.sleep(0.012)
+        else:
+            self._press(app, 51, 0)  # delete
+        time.sleep(0.2)
+        if str(attribute(box.element, "AXValue") or "") != before + replace + after:
+            raise RuntimeError("it didn't come out quite as asked, so look at the text before doing anything else")
 
     def _write(self, app, box, text, cancelled):
         lines = text.split("\n") if app.bundleIdentifier() in NOTE_APPS else [" ".join(text.split())]  # elsewhere a new line could send it
@@ -610,7 +673,11 @@ TOOLS = [
          "also covers the app's menus at the top of the screen.", find={"type": "string", "description": "Optional words to search for, e.g. 'new folder'"}),
     tool("click_in_app", "Click one thing from the latest list. Returns what the app shows afterwards.", ("number",), number=NUMBER,
          double={"type": "boolean", "description": "Double click, for opening files and folders"}),
-    tool("type_in_app", "Type text into a text box. Returns what the app shows afterwards.", ("text",),
+    tool("change_text", "Change or remove part of what's already written in a text box or note, and leave the rest alone. Highlights those words and types over them.",
+         ("number", "find", "replace"), number={**NUMBER, "description": "The text box's number"},
+         find={"type": "string", "description": "The words to change, copied exactly from the text. Just enough to be the only match"},
+         replace={"type": "string", "description": "What to put there instead, empty to remove them"}),
+    tool("type_in_app", "Type new text into a text box. In a note that already has text it's added at the end. Returns what the app shows afterwards.", ("text",),
          number={**NUMBER, "description": "The text box's number, always give it first. Leave out to type where the cursor is"}, text={"type": "string"},
          enter={"type": "boolean", "description": "Press Enter afterwards, e.g. to search"}),
     tool("press_key", "Press one key: " + ", ".join(KEYS) + ".", ("key",), key={"type": "string", "enum": list(KEYS)}),
