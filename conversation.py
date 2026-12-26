@@ -48,6 +48,7 @@ class Turn:
         self.messages = [{"role": "user", "content": text}]
         self.text, self.spoken, self.replied = text, "", False
         self.committed, self.cancelled = threading.Event(), threading.Event()
+        self.done = []  # what a plan did on the Mac for this turn, in case another brain has to take over
 
 
 class Conversation:
@@ -361,6 +362,7 @@ class Conversation:
                 return True
             print(f"  {self.settings['brain']} failed: {exc}")
             self._drop_plan()
+            self._hand_over(turn)
             if turn.spoken:  # it got part way, so finish there and use OpenRouter from the next one
                 self._finish(turn, turn.spoken)
                 return True
@@ -370,6 +372,17 @@ class Conversation:
         if not turn.cancelled.is_set():
             self._finish(turn, reply)
         return True
+
+    def _hand_over(self, turn):
+        """Put what the plan already did into the turn, so OpenRouter carries on from there and doesn't do it twice."""
+        deadline = time.time() + 8
+        while any(a["result"] is None for a in turn.done) and time.time() < deadline:
+            time.sleep(0.05)
+        for i, a in enumerate(turn.done):
+            call = {"id": f"plan_{turn.reply_id}_{i}".replace("-", "_"), "type": "function", "function": {"name": a["name"], "arguments": json.dumps(a["arguments"])}}
+            result = a["result"] or "This was started, but it isn't known if it finished. Don't do it again without checking with them."
+            with self.lock:
+                turn.messages += [{"role": "assistant", "content": None, "tool_calls": [call]}, {"role": "tool", "tool_call_id": call["id"], "content": result}]
 
     def _finish(self, turn, text):
         with self.lock:
@@ -384,7 +397,10 @@ class Conversation:
         stopped = self.plan.stopped if self.plan else lambda: True
         if self.ending or not self.current or self.current.cancelled.is_set() or stopped():
             return "Cancelled, don't do it."  # they changed their mind while it was thinking
-        return self._use_tool({"function": {"name": name, "arguments": json.dumps(arguments)}}, stopped)
+        action = {"name": name, "arguments": arguments, "result": None}
+        self.current.done.append(action)  # noted before it starts, so a crash can't hide it
+        action["result"] = self._use_tool({"function": {"name": name, "arguments": json.dumps(arguments)}}, stopped) or "Done."
+        return action["result"]
 
     def _think(self, turn):
         if self.plan and self._think_with_plan(turn):
@@ -399,6 +415,12 @@ class Conversation:
         with self.lock:
             past = [{**m, "content": "(an old look at the screen)"} if m["role"] == "tool" and len(m["content"]) > 500 else dict(m)
                     for t in list(self.turns) if t is not turn for m in t.messages]
+
+        def repeat(name, arguments):
+            try:
+                return name == "mac_command" and any(a["name"] == name and a["arguments"] == json.loads(arguments or "{}") for a in turn.done)
+            except ValueError:
+                return False
         for _ in range(12):  # a job inside an app takes a few steps, endless loops aren't fine
             text, calls = self._stream([system, *past, *turn.messages], turn)
             if turn.cancelled.is_set():
@@ -408,7 +430,7 @@ class Conversation:
             while not turn.committed.wait(0.1):  # nothing happens on the Mac until they've really finished talking
                 if turn.cancelled.is_set() or self.ending:
                     return
-            results = [{"role": "tool", "tool_call_id": c["id"], "content": self._use_tool(c, turn.cancelled.is_set)} for c in calls]
+            results = [{"role": "tool", "tool_call_id": c["id"], "content": self._use_tool(c, turn.cancelled.is_set, repeat)} for c in calls]
             with self.lock:
                 turn.messages += [{"role": "assistant", "content": text or None, "tool_calls": calls}, *results]
             if turn.spoken and not turn.spoken.endswith(" "):
@@ -419,10 +441,12 @@ class Conversation:
             return
         self._finish(turn, text)
 
-    def _use_tool(self, call, stopped=lambda: False):
+    def _use_tool(self, call, stopped=lambda: False, again=lambda name, arguments: False):
         name = call["function"]["name"]
         if self.ending or stopped():
             return "Cancelled, don't do it."
+        if again(name, call["function"]["arguments"]):
+            return "That was already done for this request, so it wasn't done again."
         self.last_heard = time.time()  # busy counts as talking, so it doesn't hang up on itself
         if name == "end_chat":
             threading.Thread(target=self._hang_up_after_reply, daemon=True).start()

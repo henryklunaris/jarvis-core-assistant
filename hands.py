@@ -80,7 +80,7 @@ class Hands:
         self.point = point or (lambda rect, pressed=False: None)
         self.lock = threading.Lock()
         self.items, self.count, self.app = {}, 0, None
-        self.pending = self.approved = None  # (app, what, name) waiting for a yes, and the one that just got it
+        self.pending = self.approved = None  # (app, what, name, moment) waiting for a yes, and the one that just got it
 
     # ------------------------------------------------------------------ permission
     def heard(self, text, said):
@@ -101,14 +101,36 @@ class Hands:
         start = " ".join(name.split()[:4])
         return not name or bool(RISKY.search(start)) and not re.match(r"(?:play|pause)\b", name, re.I)
 
-    def _needs_yes(self, what, name):
-        """None when they've said yes to exactly this, otherwise what to tell the brain."""
-        wanted = (self.app, what, name)
-        if self.approved == wanted:
-            self.approved = None  # good for one go
-            return None
-        self.pending = wanted
-        return (f"Not done yet, this needs their OK first. Ask them one short question that says \"{name}\", then stop and wait. "
+    def _moment(self, element):
+        """What a yes is tied to: the exact control, its window, what's in the text boxes, what's selected and the text around it."""
+        root = AX.AXUIElementCreateApplication(self.app)
+        window = self._window(self._front(), root)
+        items = self._read(window) if window else []
+        focused = attribute(root, "AXFocusedUIElement")
+        chosen = [i.element for i in items if i.kind in ("row", "icon") and attribute(i.element, "AXSelected")]
+        for key in ("AXSelectedChildren", "AXSelectedRows"):
+            chosen += list(attribute(focused, key) or []) if focused else []
+        return {"element": element, "window": window, "title": re.sub(r"\d+", "", str(attribute(window, "AXTitle") or "")) if window else "",
+                "boxes": [(i.name, str(attribute(i.element, "AXValue") or "")) for i in items if i.kind in TYPEABLE and not i.secret],
+                "chosen": chosen, "words": {i.name for i in items if i.kind in ("text", "heading")}}
+
+    @staticmethod
+    def _same(a, b):
+        """Most of the text has to match rather than all of it, since clocks and new messages change by themselves."""
+        return (all(a[k] == b[k] for k in ("element", "window", "title", "boxes", "chosen"))
+                and len(a["words"] & b["words"]) >= 0.7 * len(a["words"]))
+
+    def _needs_yes(self, what, name, element=None):
+        """None when they've said yes to exactly this and nothing has changed since, otherwise what to tell the brain."""
+        approved, self.approved = self.approved, None  # good for one go
+        now, moved = self._moment(element), ""
+        if approved and approved[:3] == (self.app, what, name):
+            if self._same(approved[3], now):
+                self.cleared = now
+                return None
+            moved = "The screen has changed since they said yes, so it wasn't done. Tell them that. "
+        self.pending = (self.app, what, name, now)
+        return (f"{moved}Not done yet, this needs their OK first. Ask them one short question that says \"{name}\", then stop and wait. "
                 "If they say yes, do exactly this step again.")
 
     # ------------------------------------------------------------------ looking
@@ -278,9 +300,12 @@ class Hands:
             raise RuntimeError("password boxes are off limits")
         name = item.name.rsplit(" > ", 1)[-1]
         if item.kind not in ("row", "heading", "icon") and item.kind not in TYPEABLE and self._risky(name):
-            ask = self._needs_yes("click", name or f"{item.kind} with no name")
+            asked = name or f"{item.kind} with no name"
+            ask = self._needs_yes("click", asked, item.element)
             if ask:
                 return ask
+        else:
+            asked = None
         if item.kind != "menu item":
             item.frame = frame_of(attribute(item.element, "AXFrame"))
             if not item.frame:
@@ -288,6 +313,8 @@ class Hands:
         self._show(item, cancelled)
         if cancelled():
             return "Cancelled, don't do it."
+        if asked and not self._same(self.cleared, self._moment(item.element)):  # it could have changed while the ring was flying
+            return self._needs_yes("click", asked, item.element)
         error, actions = AX.AXUIElementCopyActionNames(item.element, None)
         actions = list(actions or []) if not error else []
         if not double and item.kind in TYPEABLE and AX.AXUIElementSetAttributeValue(item.element, "AXFocused", True) == 0:
@@ -373,11 +400,16 @@ class Hands:
             raise RuntimeError("password boxes are off limits")
         if item and item.element != box.element and overlaps(item.frame, box.frame or item.frame) is False:
             raise RuntimeError("the text box didn't take the click")
-        if enter:  # checked first, so it never half does it
-            stopped = self._enter_ok(app, box)
-            if stopped and text:
+        if enter and not self._plain_enter(app, box):
+            if text and self.approved and self.approved[1] == "key":
+                raise RuntimeError("the text is already typed, so use press_key with enter for the step they said yes to")
+            if text:
                 self._write(app, box, text, cancelled)
-                return f"The text is typed, but Enter isn't pressed. {stopped} That step is press_key with enter."
+                if cancelled():
+                    return "Cancelled part way through."
+                time.sleep(0.2)  # so the yes covers the text that's really in the box
+                return f"The text is typed, but Enter isn't pressed. {self._needs_yes('key', 'press Enter', box.element)} That step is press_key with enter."
+            stopped = self._needs_yes("key", "press Enter", box.element)
             if stopped:
                 return stopped
         if text:
@@ -419,18 +451,18 @@ class Hands:
             Quartz.CGEventPost(Quartz.kCGHIDEventTap, event)
             time.sleep(0.02)
 
-    def _enter_ok(self, app, box):
+    @staticmethod
+    def _plain_enter(app, box):
         """Enter can send a message or submit a form, so it only goes ahead by itself in searches and plain notes."""
-        if box and box.kind in TYPEABLE and not box.secret and (
-                SEARCH.search(box.name) or attribute(box.element, "AXSubrole") == "AXSearchField" or app.bundleIdentifier() in PLAIN_ENTER):
-            return None
-        return self._needs_yes("key", "press Enter")
+        return bool(box and box.kind in TYPEABLE and not box.secret and (
+            SEARCH.search(box.name) or attribute(box.element, "AXSubrole") == "AXSearchField" or app.bundleIdentifier() in PLAIN_ENTER))
 
     def _key(self, app, key, cancelled):
         if key not in KEYS:
             raise RuntimeError(f"the only keys are {', '.join(KEYS)}")
         if key == "enter":
-            stopped = self._enter_ok(app, self._focused())
+            box = self._focused()
+            stopped = None if self._plain_enter(app, box) else self._needs_yes("key", "press Enter", box and box.element)
             if stopped:
                 return stopped
         if cancelled():

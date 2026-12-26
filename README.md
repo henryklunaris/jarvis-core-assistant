@@ -33,7 +33,7 @@ Add, remove or fix apps in the **Apps** tab of the window, then restart Core. Th
 
 Timers and reminders: "set a timer for 5 minutes", "remind me in 20 minutes to call Mum", "how long is left?", "cancel the timer". Each one counts down live in the window, and she tells you when it's done.
 
-Dictation: say "Hey Core, transcribe" and a little waveform bubble shows at the bottom of the screen. Talk as long as you like, then say "Hey Core, stop transcribing" and the text is pasted where your cursor is (and left on the clipboard). It uses Fish Audio's `transcribe-2-pro`, which leaves out filler words and learns names from your dictionary. If Fish can't answer, `gpt-4o-mini-transcribe` takes over through your OpenAI or OpenRouter key. You can swap the two in **Settings**. Every dictation is saved to `~/Library/Logs/Hey Jev dictation.jsonl`.
+Dictation: say "Hey Core, transcribe" and a little waveform bubble shows at the bottom of the screen. Talk as long as you like, then say "Hey Core, stop transcribing" and the text is pasted where your cursor is (and left on the clipboard). It uses Fish Audio's `transcribe-2-pro`, which leaves out filler words and learns names from your dictionary. If Fish can't answer, `gpt-4o-mini-transcribe` takes over through your OpenAI or OpenRouter key. You can swap the two in **Settings**. Every dictation is saved to `~/Library/Application Support/Core/dictations.jsonl`.
 
 The **Personality** tab changes how Core talks and what he knows about you. It saves to `personality.json`, which is gitignored.
 
@@ -41,7 +41,7 @@ To fix words it gets wrong, open the **Dictionary** tab in the window: add a wor
 
 **Inside apps:** in a live chat, Core can also click, type, scroll and press a few keys in the app in front. Ask for things like "make a new folder called Holidays" or "search for lo-fi in Spotify". A glowing ring shows what he's about to click. He asks before anything that looks like sending, buying, posting or deleting, he can't use password boxes, and Terminal, System Settings and password managers are off limits. Say "stop" or click him to cancel. It works from the names apps give their buttons, so an app that doesn't label things well will be harder for him.
 
-**Privacy note:** dictation and conversations are optional, and they're the two features that send your voice off your Mac. During a conversation, everything your mic hears goes to Fish Audio, and the text goes to Claude Haiku through OpenRouter. It's also written to `~/Library/Logs/Hey Jev.log`. For dictation, the audio between "transcribe" and "stop transcribing" is uploaded to Fish Audio along with your dictionary words. It only goes to OpenAI, directly or through OpenRouter, if you pick that model or Fish can't answer. What you write in Personality is sent with your chats and questions. When you ask for something inside an app, the names and text showing in that window go to the brain you picked too. If you don't want your audio leaving your Mac, just don't use either one. Everything else Jev hears is transcribed locally by Whisper, and only the text of your commands after "Hey Core" is sent to TypeSafe.
+**Privacy note:** dictation and conversations are optional, and they're the two features that send your voice off your Mac. During a conversation, everything your mic hears goes to Fish Audio, and the text goes to Claude Haiku through OpenRouter. It's also written to `~/Library/Application Support/Core/core.log`. For dictation, the audio between "transcribe" and "stop transcribing" is uploaded to Fish Audio along with your dictionary words. It only goes to OpenAI, directly or through OpenRouter, if you pick that model or Fish can't answer. What you write in Personality is sent with your chats and questions. When you ask for something inside an app, the names and text showing in that window go to the brain you picked too. If you don't want your audio leaving your Mac, just don't use either one. Everything else Jev hears is transcribed locally by Whisper, and only the text of your commands after "Hey Core" is sent to TypeSafe.
 
 Anything that isn't a command ("who wrote Hamlet") goes to Claude Haiku via OpenRouter and gets spoken back.
 
@@ -157,7 +157,7 @@ Below 0.65 confidence it asks you to say it again, twice in a row and it gives u
 - **Holding Option does nothing.** The app needs Accessibility access. Add it under System Settings > Privacy & Security > Accessibility, then quit and reopen it.
 - **"401 Unauthorized" in the window.** One of your keys is wrong or expired. Re-paste it in the Keys tab. If you also have a `.env`, check the key there, because it wins over the Keychain.
 - **The app won't open again.** It's probably still running with the window closed. Click its Dock icon, or quit it properly with Cmd+Q and open it again.
-- **Checking what happened.** Every phrase it heard, what Jev decided and what she said is logged to `~/Library/Logs/Hey Jev.log`.
+- **Checking what happened.** Every phrase it heard, what Jev decided and what she said is logged to `~/Library/Application Support/Core/core.log`.
 - **It stopped controlling apps after a macOS update.** Updates can reset permissions. Check Microphone, Accessibility and Automation under Privacy & Security again.
 
 
@@ -170,6 +170,7 @@ Below 0.65 confidence it asks you to say it again, twice in a row and it gives u
 - `character.py` and `assets/character.html` the character in the corner
 - `apps.json` the apps Jev can control
 - `hands.py` clicking and typing inside apps, with its safety checks, and `halo.py` the glowing ring
+- `paths.py` where dictations, recordings and the log are kept
 - `personality.py` how he talks and what he knows about you
 - `dictation.py` and `bubble.py` dictation and its waveform bubble, `vocabulary.example.json` its word fixes (copy to `vocabulary.json`)
 - `assistant_ui.py` the window: status, mode switch, and the Home (stats), Dictionary, Apps, Dictation history, Privacy, Settings (microphone) and Keys tabs

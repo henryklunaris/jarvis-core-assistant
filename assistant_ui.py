@@ -52,6 +52,7 @@ from conversation import LIVE, VOICES
 from halo import Halo
 import personality
 from dictation import HISTORY, STT_MODELS, read_vocab, save_vocab
+from paths import LOG_FILE
 from secrets_store import KEY_NAMES, OPTIONAL, get_secret, missing_secrets, save_secret
 
 
@@ -62,7 +63,6 @@ SIDEBAR_MATERIAL = 7  # NSVisualEffectMaterialSidebar
 HINTS = {"ptt": "Hold right Option to talk", "wake": "Say “Hey Core”, then your command"}
 MODES = ("ptt", "wake")
 TABS = (("home", "Home"), ("dict", "Dictionary"), ("apps", "Apps"), ("hist", "Dictation history"), ("priv", "Privacy"), ("settings", "Settings"), ("persona", "Personality"), ("brain", "Brain"), ("keys", "Keys"))
-LOG_FILE = os.path.expanduser("~/Library/Logs/Hey Jev.log")
 TYPING_WPM, SPEAKING_WPM = 40, 150  # average typing vs talking speed, for "time saved"
 ACTION_NAMES = {"app_open": "Open app", "app_quit": "Quit app", "app_hide": "Hide app", "app_minimise": "Minimise",
                 "app_focus": "Switch to app", "media_play": "Play", "media_pause": "Pause", "media_next": "Next track",
@@ -74,7 +74,7 @@ HOW_TO = ("Click the character in the corner, or say “Hey Core, let’s talk�
           "“Hey Core, open Spotify” runs a command. In Hold Option mode, hold right Option and just say it.\n"
           "“Hey Core, transcribe” starts dictating. “Stop transcribing” pastes it at your cursor.")
 PRIVACY = (
-    ("Stays on your Mac", "Everything the mic hears. Whisper listens for \u201cHey Core\u201d on your Mac and throws away anything that isn't for Core. Your history and logs stay in this folder and ~/Library/Logs."),
+    ("Stays on your Mac", "Everything the mic hears. Whisper listens for \u201cHey Core\u201d on your Mac and throws away anything that isn't for Core. Your dictations and logs are in Library/Application Support/Core."),
     ("TypeSafe (Jev)  \u00b7  text", "Only the words after \u201cHey Core\u201d, like \u201copen Spotify\u201d, to work out what to do."),
     ("OpenRouter, Anthropic or OpenAI  \u00b7  text", "Questions go to Claude Haiku on OpenRouter, and so do live chats unless you pick a plan in Brain. What you write in Personality goes with them, and so do the names and text on screen when you ask Core to do something inside an app. Dictation audio only goes to OpenAI, directly or through OpenRouter, if you choose it in Settings or Fish can't answer."),
     ("Fish Audio  \u00b7  audio and text", "Everything your mic hears during a live chat. Dictation audio, only between \u201ctranscribe\u201d and \u201cstop transcribing\u201d, with your dictionary words so it spells them right. Otherwise only the text of its replies, to turn into its voice."),

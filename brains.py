@@ -9,6 +9,8 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from paths import DATA
+
 # id, name in Settings, which app runs it, model
 BRAINS = (("openrouter", "OpenRouter: Claude Haiku", None, None),
           ("claude-sonnet", "Claude plan: Sonnet", "claude", "sonnet"),
@@ -19,7 +21,6 @@ PLANS = {"claude": {"name": "Claude plan", "app": "Claude Code", "login": ["auth
          "codex": {"name": "ChatGPT plan", "app": "Codex", "login": ["login"], "status": ["login", "status"],
                    "install": "https://learn.chatgpt.com/docs/codex/cli"}}
 PLACES = [os.path.expanduser(p) for p in ("~/.local/bin", "/opt/homebrew/bin", "/usr/local/bin", "~/.npm-global/bin", "~/.bun/bin")]
-SUPPORT = os.path.expanduser("~/Library/Application Support/Core")
 QUIET_SECS = 30  # no sign of life for this long means something is wrong
 CODEX_OFF = ("shell_tool", "unified_exec", "computer_use", "browser_use", "browser_use_external", "in_app_browser", "apps", "plugins",
              "remote_plugin", "multi_agent", "memories", "image_generation", "view_image", "hooks", "goals", "sleep_tool", "tool_suggest")
@@ -69,8 +70,8 @@ def connect(kind):
     if not path:
         subprocess.run(["open", PLANS[kind]["install"]])
         return "missing"
-    os.makedirs(SUPPORT, exist_ok=True)
-    script = os.path.join(SUPPORT, f"connect-{kind}.command")
+    os.makedirs(DATA, exist_ok=True)
+    script = os.path.join(DATA, f"connect-{kind}.command")
     with open(script, "w", encoding="utf-8") as f:
         f.write(f'#!/bin/zsh\nclear\necho "Signing in to {PLANS[kind]["app"]}. Finish in your browser."\n'
                 f'"{path}" {" ".join(PLANS[kind]["login"])}\necho\necho "You can close this window and go back to Core."\n')
@@ -150,7 +151,7 @@ class PlanBrain:
         self.lock, self.lines, self.closed = threading.Lock(), queue.Queue(), False
         self.stopped = lambda: False  # whether the reply being written has been called off
         self.server = ToolServer(tools, use_tool)
-        work = os.path.join(SUPPORT, "empty")  # an empty folder, so there are no project files to pick up
+        work = os.path.join(DATA, "empty")  # an empty folder, so there are no project files to pick up
         os.makedirs(work, exist_ok=True)
         self.work = work
         try:

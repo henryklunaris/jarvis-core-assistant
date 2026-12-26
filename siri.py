@@ -3,6 +3,7 @@ import os, re, sys, json, time, queue, random, argparse, subprocess, tempfile, t
 import numpy as np, requests, sounddevice as sd, soundfile as sf
 from dotenv import load_dotenv
 from pynput import keyboard
+from paths import CLIPS_DIR
 from secrets_store import get_secret
 import personality
 from hands import Hands
@@ -25,7 +26,7 @@ COMMAND_PROMPT = "Open Spotify. Set a timer for five minutes. Play. Pause. Next 
 WAKE_PROMPT = None
 NO_SPEECH_MAX = 0.6  # Whisper's own "this probably isn't speech" score, above this the segment is dropped
 WAKE_CHIME = "/System/Library/Sounds/Tink.aiff"
-SAVE_CLIPS = os.path.expanduser("~/Library/Logs/Hey Jev clips")  # set to None to stop saving ignored phrases
+SAVE_CLIPS = CLIPS_DIR  # set to None to stop saving ignored phrases
 # What Whisper writes for "Core", measured with lots of voices and accents
 NAMES = "core|cores|cor|corr|corps|cora|corah|coro|kor|kore|cord|chord|kaur|gore"
 # It also writes these real words, so they only count at the very start and with a command straight after ("Hey Paul, open Spotify")
@@ -950,7 +951,7 @@ def run_voice_assistant(notify=None, controls=None, mode="ptt", mic="", auto_ent
                 if text.replace("[missing part]", "").strip():
                     subprocess.run(["pbcopy"], input=text.encode(), check=True)
                 emit(notify, "Something went wrong", f"{failed} of {total} parts failed, not pasted. What worked is on your "
-                     "clipboard, and the missing audio is in Logs/Hey Jev dictation failed")
+                     "clipboard, and the missing audio is in Application Support/Core/failed dictations")
             elif text:
                 paste(text, enter=enter_after[0])
                 emit(notify, "Ready", f"Pasted {len(text.split())} words" + (" and pressed Enter" if enter_after[0] else ""))

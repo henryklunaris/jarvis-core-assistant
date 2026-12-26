@@ -2,17 +2,17 @@
 import io, os, re, json, time, base64, subprocess
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np, requests, soundfile as sf
+from paths import FAILED_DIR, HISTORY
 
 STT_MODELS = (("Fish Transcribe 2", "fish"), ("GPT-4o mini Transcribe", "openai"))  # the first is the default, the other is the backup
 FISH_MODEL, MODEL = "transcribe-2-pro", "openai/gpt-4o-mini-transcribe"
 PROMPT = ("The following is a transcript of a person talking, you can remove and duplicated words and any fillers words. "
           "If its a longer transcript put into paragraphs for better readability.")
 CHUNK_SECS = 30  # audio goes off in chunks this long while you talk, so stopping is quick
+LOST_WORDS = 3  # Whisper heard at least this many words, so an empty answer means something went missing
 PAUSE_SECS, PARAGRAPH_WORDS = 2.0, 30  # with Fish, a pause this long starts a new paragraph, once the last one has this many words
 MAX_SECS = 2 * 60 * 60  # stops by itself after this, in case the stop phrase gets missed
 HERE = os.path.dirname(os.path.abspath(__file__))
-HISTORY = os.path.expanduser("~/Library/Logs/Hey Jev dictation.jsonl")
-FAILED_DIR = os.path.expanduser("~/Library/Logs/Hey Jev dictation failed")
 # Whisper often writes "transcribe" as Trenchcribe, Trend Scribe, Changecribe or Trench Club, so accept those too
 SCRIBE = r"(?:transcri\w*|(?:tran\w*|trench\w*|trend|change)\s?(?:s?crib\w*|club)|dictat\w*|record\w*)"
 START = re.compile(rf"^\W*(?:(?:please|can you|could you)\s+)?(?:start\s+)?(?:{SCRIBE}|take notes)"
@@ -89,7 +89,7 @@ def ask_fish(wav, key):
     if not r.ok:
         print(f"  fish said: {r.status_code} {r.text[:200]}")
     r.raise_for_status()
-    return r.json().get("text", "").strip()
+    return r.json()["text"].strip()
 
 
 def ask_openai(wav, openai_key, openrouter_key):
@@ -104,7 +104,7 @@ def ask_openai(wav, openai_key, openrouter_key):
     if not r.ok:
         print(f"  {'openai' if openai_key else 'openrouter'} said: {r.status_code} {r.text[:200]}")
     r.raise_for_status()
-    return r.json().get("text", "").strip()
+    return r.json()["text"].strip()
 
 
 class Dictation:
@@ -121,6 +121,7 @@ class Dictation:
         self.active, self.started = True, time.time()
         self.stamp = time.strftime("%Y-%m-%d %H-%M-%S")
         self.buffer, self.chunks, self.breaks, self.last_end = [], [], set(), None
+        self.words = 0  # how many words Whisper heard in the buffer, without the stop phrase
 
     def timed_out(self):
         return self.active and time.time() - self.started > MAX_SECS
@@ -134,6 +135,7 @@ class Dictation:
                 self.breaks.add(len(self.chunks))  # a long pause came before this chunk
         self.last_end = ended
         self.buffer.append(audio)
+        self.words += len(self.stop_rx.sub("", heard).split())
         stop = bool(self.stop_rx.search(heard)) or self.timed_out()
         if stop or sum(map(len, self.buffer)) >= CHUNK_SECS * self.rate:
             self._send()
@@ -150,8 +152,8 @@ class Dictation:
 
     def _send(self):
         if self.buffer:
-            self.chunks.append(self.pool.submit(self._transcribe, np.concatenate(self.buffer), len(self.chunks) + 1))
-            self.buffer = []
+            self.chunks.append(self.pool.submit(self._transcribe, np.concatenate(self.buffer), len(self.chunks) + 1, self.words))
+            self.buffer, self.words = [], 0
 
     def finish(self):
         """Wait for every chunk, returns (text, failed chunks, total chunks)."""
@@ -176,21 +178,25 @@ class Dictation:
                 f.write(json.dumps(entry) + "\n")
         return text, failed, len(self.chunks)
 
-    def _transcribe(self, audio, part):
+    def _transcribe(self, audio, part, words=0):
         wav = io.BytesIO()
         sf.write(wav, audio, self.rate, format="WAV")
         fish_key, openai_key, openrouter_key = self.get_key()
         engines = {"fish": fish_key and (lambda: ask_fish(wav.getvalue(), fish_key)),
                    "openai": (openai_key or openrouter_key) and (lambda: ask_openai(wav.getvalue(), openai_key, openrouter_key))}
         order = [name for name in sorted(engines, key=lambda n: n != self.model) if engines[name]]  # the chosen one first, then the backup
-        problem = RuntimeError("no key for transcribing")
+        problem, silent = RuntimeError("no key for transcribing"), False
         for name in order:
             for attempt in range(3):
                 try:
                     t = time.time()
                     text = engines[name]()
                     print(f"  dictation chunk {len(audio) / self.rate:.0f}s -> {len(text.split())} words  {name} {int((time.time() - t) * 1000)}ms")
-                    return text
+                    if text.strip(" ,.") or not words:
+                        return text
+                    problem, silent = RuntimeError(f"{name} sent nothing back, but {words} words were heard"), True
+                    print(f"  {problem}")
+                    break  # see if the backup hears them
                 except Exception as exc:
                     problem = exc
                     print(f"  {name} transcribing failed: {exc}")
@@ -199,6 +205,8 @@ class Dictation:
                         break  # asking again won't help, or the backup is quicker
                     if attempt < 2:
                         time.sleep(2 ** attempt)
+        if silent and words < LOST_WORDS:
+            return ""  # a cough or a noise that Whisper took for a word
         os.makedirs(FAILED_DIR, exist_ok=True)  # keep the audio so nothing is lost
         sf.write(os.path.join(FAILED_DIR, f"{self.stamp} part {part}.wav"), audio, self.rate)  # one file per part, none overwritten
         raise problem
