@@ -2,7 +2,7 @@
 
 A voice assistant for your Mac. Say "Hey Core" or hold right Option, say a thing, it does it and answers back.
 
-- **Jev** (TypeSafe) makes every decision in one call, $0.00004 per request
+- **Jev** (TypeSafe) makes every decision in one call, about $0.00006 per request
 - **Fish Audio Live 3** holds real conversations: it listens while it talks, so you can interrupt
 - **Fish Audio S3 Pro** speaks the quick command replies, with emotion tags like `[chuckling]` and `[sighing]`
 - **Whisper** (local, faster-whisper) turns your voice into text when using the command option
@@ -158,12 +158,22 @@ Below 0.65 confidence it asks you to say it again, twice in a row and it gives u
 
 ## What it costs
 
-- **Fish Audio conversations (Live 3):** $1 per hour connected, silence included, so about 2 cents a minute.
-- **Fish Audio command replies:** $0 with `s3-pro-free`, under Fish's fair use rules. The paid `s3-pro` is $15 per million characters.
-- **Jev:** $0.042 per million input tokens, output free. One command is about $0.00004, a two part command about $0.00011.
-- **Whisper:** free, runs on your Mac.
-- **Conversation brain:** nothing extra on your Claude or ChatGPT plan, it counts towards your plan's limits. Fish's $1 per hour is separate.
-- **OpenRouter:** Claude Haiku, about $0.0002 per quick question. Conversations use it too if you don't connect a plan, and so do linked chat summaries.
+Talking to Core costs about $1 an hour, on top of your Claude or ChatGPT plan. Prices checked on 27 December 2026.
+
+| What | Cost |
+|---|---|
+| Live conversations (Fish Live 3) | $1 per hour connected, silence included, so about 1.7 cents a minute |
+| Conversation brain | Nothing extra on your Claude or ChatGPT plan, it counts towards your plan's limits. Through OpenRouter, Claude Haiku is $1 per million tokens in and $5 per million out |
+| Dictation with Fish | 6 cents per hour of audio until 31 December 2026, then 16 cents |
+| Dictation with OpenAI | About 18 cents per hour of audio |
+| Commands (Jev) | About $0.00006 each, so 1,000 cost about 6 cents |
+| Quick questions (Claude Haiku) | About $0.0002 each |
+| Quick replies (Fish) | Free with `s3-pro-free`, under Fish's fair use rules. The paid `s3-pro` is $15 per million characters |
+| Whisper, memory and timers | Free, they run on your Mac |
+
+**A month of regular use is about $7.50,** plus your plan. That's 10 minutes of conversation and 30 minutes of dictation a day, with 50 commands and 10 questions, at Fish's January price.
+
+OpenRouter adds a 5.5% fee when you buy credit by card (80 cents minimum). Check the current prices for [Fish Audio](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits), [OpenAI](https://developers.openai.com/api/docs/pricing) and [OpenRouter](https://openrouter.ai/anthropic/claude-haiku-4.5), they can change.
 
 ## Troubleshooting
 
