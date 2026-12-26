@@ -168,7 +168,7 @@ class Conversation:
         started = time.time()
         try:
             from fishaudio import DuplexAudioConfig, DuplexTurns, FishAudio
-            from fishaudio.types.duplex import DuplexVoice
+            from fishaudio.types.duplex import DuplexBackchannel, DuplexVoice
             print("\n[chat: connecting]")
             self.notify("Thinking", "Connecting\u2026")
             if audio_source is None:
@@ -183,6 +183,7 @@ class Conversation:
                 audio=DuplexAudioConfig(encoding="pcm_s16le", sample_rate=MIC_RATE, output_sample_rate=VOICE_RATE, noise_cancellation=True),
                 voice=DuplexVoice(reference_id=self.settings["voice"]),
                 turns=DuplexTurns(eager=not self.plan),  # a plan only thinks once you've finished, so nothing is wasted
+                backchannel=DuplexBackchannel(strength=1),  # 1 to 10, how often he says "yeah" or "okay" while you talk or pause
                 session_ending=True,
             ) as call:
                 self.call = call

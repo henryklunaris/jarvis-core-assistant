@@ -52,7 +52,7 @@ from conversation import LIVE, VOICES
 from halo import Halo
 import personality
 from dictation import HISTORY, STT_MODELS, read_vocab, save_vocab
-from paths import LOG_FILE
+from paths import LOG_FILE, tidy
 from secrets_store import KEY_NAMES, OPTIONAL, get_secret, missing_secrets, save_secret
 
 
@@ -73,8 +73,9 @@ TTS_MODELS = (("S3 Pro (free)", "s3-pro-free"), ("S3 Pro (paid)", "s3-pro"), ("S
 HOW_TO = ("Click the character in the corner, or say “Hey Core, let’s talk”, to have a conversation. Click again to stop.\n"
           "“Hey Core, open Spotify” runs a command. In Hold Option mode, hold right Option and just say it.\n"
           "“Hey Core, transcribe” starts dictating. “Stop transcribing” pastes it at your cursor.")
+KEEP_FOR = (("1 day", 1), ("7 days", 7), ("30 days", 30), ("Forever", 0))  # how long recordings stay on the Mac
 PRIVACY = (
-    ("Stays on your Mac", "Everything the mic hears. Whisper listens for \u201cHey Core\u201d on your Mac and throws away anything that isn't for Core. Your dictations and logs are in Library/Application Support/Core."),
+    ("Stays on your Mac", "Everything the mic hears. Whisper listens for \u201cHey Core\u201d on your Mac and ignores anything that isn't for Core, keeping a recording for as long as you choose below. Your dictations and logs are in Library/Application Support/Core."),
     ("TypeSafe (Jev)  \u00b7  text", "Only the words after \u201cHey Core\u201d, like \u201copen Spotify\u201d, to work out what to do."),
     ("OpenRouter, Anthropic or OpenAI  \u00b7  text", "Questions go to Claude Haiku on OpenRouter, and so do live chats unless you pick a plan in Brain. What you write in Personality goes with them, and so do the names and text on screen when you ask Core to do something inside an app. Dictation audio only goes to OpenAI, directly or through OpenRouter, if you choose it in Settings or Fish can't answer."),
     ("Fish Audio  \u00b7  audio and text", "Everything your mic hears during a live chat. Dictation audio, only between \u201ctranscribe\u201d and \u201cstop transcribing\u201d, with your dictionary words so it spells them right. Otherwise only the text of its replies, to turn into its voice."),
@@ -150,6 +151,9 @@ class AppDelegate(NSObject):
         self.brain = self._saved(defaults, "brain", [b[0] for b in BRAINS])
         self.stt_model = self._saved(defaults, "stt_model", [m for _, m in STT_MODELS])
         self.chime = defaults.objectForKey_("chime") is None or bool(defaults.boolForKey_("chime"))
+        self.keep_days = defaults.integerForKey_("keep_days") if defaults.objectForKey_("keep_days") is not None else 7
+        if self.keep_days not in [d for _, d in KEEP_FOR]:
+            self.keep_days = 7
         self.chimes = {on: NSSound.alloc().initWithContentsOfFile_byReference_(os.path.join(ASSETS, f"{name}.aiff"), True)
                        for on, name in ((True, "on"), (False, "off"))}
         self.chimed = False  # whether the last chime was for a chat starting
@@ -188,6 +192,8 @@ class AppDelegate(NSObject):
             root.addSubview_(page)
         self._select_tab("keys" if missing_secrets() else "home")
         NSTimer.scheduledTimerWithTimeInterval_target_selector_userInfo_repeats_(0.5, self, "tick:", None, True)
+        NSTimer.scheduledTimerWithTimeInterval_target_selector_userInfo_repeats_(3600, self, "tidyUp:", None, True)
+        self.tidyUp_(None)
 
         self.panel.center()
         self.panel.makeKeyAndOrderFront_(None)
@@ -449,11 +455,14 @@ class AppDelegate(NSObject):
         for title, body in PRIVACY:
             page.addSubview_(label(title, NSMakeRect(24, y, PAGE_W - 48, 20), 14, weight=0.6))
             text = NSTextField.wrappingLabelWithString_(body)
-            text.setFrame_(NSMakeRect(24, y - 58, PAGE_W - 48, 56))
             text.setFont_(NSFont.systemFontOfSize_(13))
+            tall = text.cell().cellSizeForBounds_(NSMakeRect(0, 0, PAGE_W - 48, 1000)).height
+            text.setFrame_(NSMakeRect(24, y - 2 - tall, PAGE_W - 48, tall))
             text.setTextColor_(NSColor.secondaryLabelColor())
             page.addSubview_(text)
-            y -= 96
+            y -= tall + 40
+        self.keep_menu = self._choice(page, 14, "Keep recordings for", "Phrases he ignored and failed dictations. Text is always kept.",
+                                      [n for n, _ in KEEP_FOR], [d for _, d in KEEP_FOR].index(self.keep_days), "keepChanged:")
         return page
 
     @objc.python_method
@@ -531,6 +540,14 @@ class AppDelegate(NSObject):
     def chimeChanged_(self, sender):
         self.chime = sender.state() == 1
         NSUserDefaults.standardUserDefaults().setBool_forKey_(self.chime, "chime")
+
+    def keepChanged_(self, sender):
+        self.keep_days = KEEP_FOR[sender.indexOfSelectedItem()][1]
+        NSUserDefaults.standardUserDefaults().setInteger_forKey_(self.keep_days, "keep_days")
+        self.tidyUp_(None)
+
+    def tidyUp_(self, _timer):
+        threading.Thread(target=tidy, args=(self.keep_days,), daemon=True).start()
 
     def wordsChanged_(self, sender):
         self.character.set_words(sender.state() == 1)

@@ -37,6 +37,8 @@ Dictation: say "Hey Core, transcribe" and a little waveform bubble shows at the 
 
 The **Personality** tab changes how Core talks and what he knows about you. It saves to `personality.json`, which is gitignored.
 
+Recordings of ignored phrases and failed dictations are deleted after 7 days. Change that under **Privacy**.
+
 To fix words it gets wrong, open the **Dictionary** tab in the window: add a word and the ways it gets misheard, and it's used straight away. It saves to `vocabulary.json`, which is gitignored so your words stay private (`vocabulary.example.json` is the starter list).
 
 **Inside apps:** in a live chat, Core can also click, type, scroll and press a few keys in the app in front. Ask for things like "make a new folder called Holidays" or "search for lo-fi in Spotify". A glowing ring shows what he's about to click. He asks before anything that looks like sending, buying, posting or deleting, he can't use password boxes, and Terminal, System Settings and password managers are off limits. Say "stop" or click him to cancel. It works from the names apps give their buttons, so an app that doesn't label things well will be harder for him.
