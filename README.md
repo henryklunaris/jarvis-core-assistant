@@ -214,3 +214,7 @@ OpenRouter adds a 5.5% fee when you buy credit by card (80 cents minimum). Check
 ## Change the voice
 
 `VOICE_ID` at the top of `voice.py`. Find voices at [https://fish.audio/?fpr=henryk](https://fish.audio/?fpr=henryk) open one and copy its ID from the page link. His replies re-render in the new voice automatically on the next launch.
+
+## License
+
+[MIT](LICENSE). Use it, change it and share it, just keep the copyright notice.
