@@ -72,6 +72,20 @@ class ClickView(NSView):
         return self.owner.menu()
 
 
+class WordsView(NSView):
+    """Sits over the speech bubble while something is read out, so a click there stops it."""
+
+    def drawRect_(self, rect):
+        NSColor.colorWithWhite_alpha_(0, 0.01).setFill()
+        objc.lookUpClass("NSBezierPath").bezierPathWithRect_(self.bounds()).fill()
+
+    def acceptsFirstMouse_(self, _event):
+        return True
+
+    def mouseDown_(self, _event):
+        self.owner.hush()
+
+
 class Ticker(NSObject):
     def tick_(self, _timer):
         try:  # an error in a timer would take the app down
@@ -97,8 +111,10 @@ def make_panel(width, height):
 
 
 class Character:
-    def __init__(self, skin, on_choose, get_level, get_menu):
-        """on_choose(key) for clicks and menu picks, get_menu() -> [(key, title)], None for a divider."""
+    def __init__(self, skin, on_choose, get_level, get_menu, reading=lambda: False, hush=lambda: False):
+        """on_choose(key) for clicks and menu picks, get_menu() -> [(key, title)], None for a divider.
+        reading() is True while something is read out, hush() cuts it off and says if there was anything."""
+        self.reading, self.hush = reading, hush
         self.skin, self.on_choose, self.get_level, self.get_menu = skin, on_choose, get_level, get_menu
         self.saved = NSUserDefaults.standardUserDefaults()
         self.mini, self.left = bool(self.saved.boolForKey_("minimised")), False
@@ -122,6 +138,12 @@ class Character:
         self.click_view = view
         view.setAutoresizingMask_(18)  # follows the panel when it shrinks to the dot
         self.clicks.setContentView_(view)
+        self.words_clicks = make_panel(10, 10)
+        words_view = WordsView.alloc().initWithFrame_(NSMakeRect(0, 0, 10, 10))
+        words_view.owner = self
+        words_view.setToolTip_("Click to stop")
+        words_view.setAutoresizingMask_(18)
+        self.words_clicks.setContentView_(words_view)
         self.ticker = Ticker.alloc().init()
         self.ticker.owner = self
         self.timer = None
@@ -135,6 +157,7 @@ class Character:
                 self.timer = None
             self.panel.orderOut_(None)
             self.clicks.orderOut_(None)
+            self.words_clicks.orderOut_(None)
             return
         self.place()
         self.panel.orderFrontRegardless()
@@ -182,6 +205,8 @@ class Character:
         self.push(now=True)
 
     def clicked(self):
+        if self.hush():
+            return
         if self.mini:
             self.set_mini(False)
         else:
@@ -242,3 +267,19 @@ class Character:
                  "mini": self.mini, "left": self.left}
         self._js("sync", state)
         self._js("at", self.spot)
+        self.cover_words()
+
+    def cover_words(self):
+        """Puts the click panel over the speech bubble, only while there's something to stop."""
+        if not self.caption or self.mini or self.skin == "off" or not self.reading():
+            self.words_clicks.orderOut_(None)
+            return
+
+        def found(spot, _error):
+            if not spot or not self.reading():
+                return
+            x, y, w, h = (float(n) for n in spot)
+            origin = self.panel.frame().origin
+            self.words_clicks.setFrame_display_(NSMakeRect(origin.x + x, origin.y + HEIGHT - y - h, w, h), True)
+            self.words_clicks.orderFrontRegardless()
+        self.web.evaluateJavaScript_completionHandler_("(()=>{const r=box.getBoundingClientRect();return [r.x,r.y,r.width,r.height]})()", found)

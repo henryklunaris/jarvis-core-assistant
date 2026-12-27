@@ -29,10 +29,10 @@ Open the **Brain** tab, press **Connect** and pick a model under **Use**: Sonnet
 Link a Claude Code chat and what you dictate goes straight to it, whatever app is in front.
 
 1. Install tmux (`brew install tmux`) and add this to `~/.zshrc`, with the path to this folder: `source /path/to/core/linked/claude.zsh`
-2. Open a new terminal and type `claude`. Click **Link to Core** at the top, or press Ctrl+]. Click it again to unlink.
+2. Open a new terminal and type `claude tmux`. Click **Link to Core** at the top, or press Ctrl+]. Click it again to unlink.
 3. Say "Hey Core, transcribe", talk, then "stop transcribing". It's typed into that chat and sent.
 
-Core checks the chat is still open first. If it has closed, is asking you something, or has something half typed, nothing is sent and Core tells you. When Claude finishes, Core reads out a short summary, which you can turn off in **Settings**. Claude's reply goes to OpenRouter for that summary. Only one chat is linked at a time, and only chats opened after step 1 can be.
+Core checks the chat is still open first. If it has closed, is asking you something, or has something half typed, nothing is sent and Core tells you. When Claude finishes, Core reads out a short summary, which you can turn off in **Settings**. Click Core or his speech bubble to cut it off. Claude's reply goes to OpenRouter for that summary. Only one chat is linked at a time, and only chats opened with `claude tmux` can be. Plain `claude` works like it always has.
 
 ### Write an email
 

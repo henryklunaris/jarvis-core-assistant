@@ -144,8 +144,35 @@ def speaker_now():
     return next((n for n, d in enumerate(sd.query_devices()) if d["max_output_channels"] and d["name"] == name.value.decode()), None)
 
 
+HUSH = threading.Event()  # set by a click on Core, cuts off the line being said
+talking = [False, 0.0]  # saying something right now, and when the last line ended
+
+
+def reading():
+    return talking[0]
+
+
+def hush():
+    """Cuts off what's being said. True if there was something, or it ended so recently that the click was meant for it."""
+    if talking[0]:
+        HUSH.set()
+        return True
+    return time.time() - talking[1] < 0.5
+
+
 def speak(text):
     """Says it. Returns the ms until the first sound, 0 when it was saved from before."""
+    HUSH.clear()
+    talking[0] = True
+    try:
+        return _speak(text)
+    finally:
+        talking[:] = [False, time.time()]
+        if HUSH.is_set():
+            print("  cut off by a click")
+
+
+def _speak(text):
     path = tts_path(text)
     if not os.path.exists(path):
         try:
@@ -155,7 +182,13 @@ def speak(text):
         if speaker is not None:
             return speak_live(text, path, speaker)
     path, ms, _ = fetch_tts(text)
-    subprocess.run(["afplay", path])
+    if HUSH.is_set():
+        return ms
+    player = subprocess.Popen(["afplay", path])
+    while player.poll() is None:
+        if HUSH.wait(0.03):
+            player.terminate()
+            player.wait()
     return ms
 
 
@@ -167,18 +200,23 @@ def speak_live(text, path, speaker):
         with ask_voice(text) as r, sd.OutputStream(samplerate=TTS_RATE, channels=1, dtype="int16", device=speaker) as out:
             def play():
                 nonlocal played
-                while len(audio) - played >= 2:
+                while len(audio) - played >= 2 and not HUSH.is_set():
                     chunk = np.frombuffer(bytes(audio[played:played + 4096])[:(len(audio) - played) // 2 * 2], dtype="<i2")
                     VOICE_LEVELS["out"] = min(1.0, (float(np.sqrt(np.mean((chunk / 32768) ** 2))) / 0.12) ** 0.5)
                     out.write(chunk.reshape(-1, 1))
                     played += len(chunk) * 2
             for piece in r.iter_content(4096):
+                if HUSH.is_set():
+                    break
                 audio += piece
                 if heard or len(audio) >= head_start:
                     heard = heard or int((time.time() - t) * 1000)
                     play()
             play()
             heard = heard or int((time.time() - t) * 1000)
+            if HUSH.is_set():
+                out.abort()  # drops what's still waiting to be played
+                return heard  # half a line is never saved for next time
             out.write(np.zeros((int(TTS_RATE * 0.1), 1), dtype="int16"))  # so the last word isn't clipped
     finally:
         VOICE_LEVELS["out"] = 0.0

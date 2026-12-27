@@ -67,9 +67,10 @@ ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets")
 APPS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "apps.json")
 TTS_MODELS = (("S3 Pro, slow to start (free)", "s3-pro-free"), ("S3 Pro, quick (paid)", "s3-pro"), ("S2.1 Pro (free)", "s2.1-pro-free"))
 HOW_TO = ("Have a chat: click Core, or say \u201cHey Core, let\u2019s talk\u201d. Click again to stop.\n\n"
+          "Cut him off: click Core or his speech bubble while he\u2019s reading something out.\n\n"
           "Give a command: \u201cHey Core, open Spotify\u201d. In Hold Option mode, hold right Option and just say it.\n\n"
           "Dictate: \u201cHey Core, transcribe\u201d, then \u201cstop transcribing\u201d. It\u2019s pasted at your cursor.\n\n"
-          "Talk to Claude Code: click \u201cLink to Core\u201d at the top of its terminal, and what you dictate goes there.\n\n"
+          "Talk to Claude Code: open it with \u201cclaude tmux\u201d, click \u201cLink to Core\u201d at the top of the terminal, and what you dictate goes there.\n\n"
           f"Time saved is compared with typing {TYPING_WPM} words a minute.")
 BRAIN_INFO = ("Core runs the official Claude Code or Codex app on your Mac with your own login, and never sees your password.\n\n"
               "If a plan stops answering, Core tells you and uses OpenRouter for the rest of that chat.")
@@ -175,7 +176,7 @@ class AppDelegate(NSObject):
         self.panel.setContentView_(root)
         root.addSubview_(Backdrop.alloc().initWithFrame_(NSMakeRect(0, 0, W, H)))
         self.bubble = Bubble()
-        self.character = Character(self.skin, self._character_chose, self._level, self._character_menu)
+        self.character = Character(self.skin, self._character_chose, self._level, self._character_menu, self._reading, self._hush)
 
         self.halo = Halo(lambda: None if self.skin == "off" else self.character.place())
 
@@ -657,16 +658,29 @@ class AppDelegate(NSObject):
         return -1
 
     @objc.python_method
+    def _reading(self):
+        """True while a line is being read out, not in a live chat or while working in an app, where a click ends those."""
+        voice = sys.modules.get("voice")
+        return bool(voice and voice.reading() and not LIVE["on"] and not LIVE["errand"])
+
+    @objc.python_method
+    def _hush(self):
+        voice = sys.modules.get("voice")
+        return bool(voice and not LIVE["on"] and not LIVE["errand"] and voice.hush())
+
+    @objc.python_method
     def _character_menu(self):
         dictating = self.last_state == "Dictating"
         other = next((k, n) for k, n in SKINS if k not in (self.skin, "off"))
-        return [("talk", "Stop" if LIVE["errand"] else "Stop talking" if LIVE["on"] else "Start talking"), ("dictate", "Stop transcribing" if dictating else "Start transcribing"),
+        return [("talk", "Stop" if LIVE["errand"] or self._reading() else "Stop talking" if LIVE["on"] else "Start talking"), ("dictate", "Stop transcribing" if dictating else "Start transcribing"),
                 None, ("restore", "Show full size") if self.character.mini else ("minimise", "Minimise"),
                 ("words", "Hide words" if self.character.words else "Show words"),
                 (other[0], f"Switch to {other[1].split(',')[0]}"), None, ("settings", "Settings\u2026")]
 
     @objc.python_method
     def _character_chose(self, key):
+        if key == "talk" and self._reading() and self._hush():
+            return
         if key in ("talk", "dictate"):
             if self.worker_started:
                 if key == "talk" and not LIVE["errand"] and self.last_state not in ("Starting", "Dictating", "Finishing"):

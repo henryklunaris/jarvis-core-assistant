@@ -1,7 +1,16 @@
-# Opens Claude Code where Core can reach it, ~/.zshrc loads this
+# "claude tmux" opens Claude Code where Core can reach it, plain "claude" is untouched. ~/.zshrc loads this
 CORE_LINKED=${${(%):-%x}:A:h}
 
 claude() {
+  if [[ $1 != tmux ]]; then
+    command claude "$@"
+    return
+  fi
+  shift
+  if ! whence -p tmux >/dev/null; then
+    print -u2 'Core needs tmux for this: brew install tmux'
+    return 1
+  fi
   local word plain=
   for word in "$@"; do
     case $word in
@@ -9,7 +18,7 @@ claude() {
     esac
   done
   [[ $# -gt 0 && $1 != -* && $1 != *' '* ]] && plain=1  # "claude mcp", "claude update" and so on
-  if [[ -n $plain || -n $TMUX || ! -t 0 || ! -t 1 ]] || ! whence -p tmux >/dev/null; then
+  if [[ -n $plain || -n $TMUX || ! -t 0 || ! -t 1 ]]; then
     command claude "$@"
     return
   fi
