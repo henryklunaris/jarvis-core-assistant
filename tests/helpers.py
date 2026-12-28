@@ -21,7 +21,7 @@ import assistant, decisions, mac, timers, voice  # noqa: E401, E402
 ANSWERS, EXPECTED = os.path.join(HERE, "jev_answers.json"), os.path.join(HERE, "expected.json")
 COMMANDS = [c.strip() for c in """open Spotify|close Spotify|hide Brave|minimise Notes|switch to Chrome|open youtube.com|open github dot com in Brave|open a new tab
 turn it up|turn the volume down|mute|unmute|set the volume to loud|turn Spotify down|mute Spotify|dark mode on|turn off dark mode|play|pause the music|next song
-go back a song|set a timer for five minutes|set a timer for two and a half hours|remind me in 20 minutes to call Sam|how long is left|cancel the timer
+go back a song|set a timer for five minutes|set a timer for two and a half hours|remind me in 20 minutes to call Sam|how long is left|add 5 minutes|give me ten more minutes|another five minutes please|add 5 minutes to the timer|set another timer for 5 minutes|cancel the timer
 cancel all timers|lock the screen|put the Mac to sleep|open Spotify and turn it down|pause the music and turn on dark mode|play Bohemian Rhapsody
 play something by Queen on Spotify|play some jazz|write a note about chickens|send Anna a message saying hi|search YouTube for cats|what's the capital of France
 how tall is Everest|tell me a joke|hello there|thank you|blah fork the|close it|do that again|open it|what do you remember about me|close the tab|scroll down

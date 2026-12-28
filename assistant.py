@@ -86,7 +86,7 @@ def needs_earlier(text, ans, kind, payload):
     """True when it can't be done without knowing what came before, like "close it"."""
     if kind == "clarify":
         return True
-    if kind != "actions" or not DANGLING.search(text):
+    if kind != "actions" or not DANGLING.search(text) or payload[0][1] == "timer_add":  # "another 5 minutes" is clear enough
         return False
     return payload[0][1].startswith(("timer_", "app_", "system_")) and ans["app"][0] == "none"
 
@@ -188,13 +188,17 @@ def emit(notify, state, detail=""):
         notify(state, detail)
 
 
+TIMER_TROUBLE = ("timer_none", "timer_unclear")
+
+
 def perform(payload, text):
     """Run the chosen actions. Returns (how many worked, a timer or browser reply or None)."""
-    done, reply = 0, None
+    done, reply, trouble = 0, None, None
     for _, action, arg, _, _ in payload:
         try:
             if action.startswith("timer_"):
                 reply = run_timer(action, text)
+                trouble = reply if reply[0] in TIMER_TROUBLE else trouble
             elif action.startswith("browser_"):
                 reply = run_browser(action, arg, text)
             elif action == "media_named":
@@ -206,7 +210,7 @@ def perform(payload, text):
             done += 1
         except Exception as e:
             print(f"  action failed: {action} {e}")
-    return done, reply
+    return done, trouble or reply
 
 
 def run_command(text):
@@ -316,13 +320,15 @@ def handle(text, stt_ms=None, notify=None, quiet=False, errand=None, spelled=Fal
                 say(line, notify)
             emit(notify, "Doing it", text)
             done, timer_reply = perform(payload, text)
+            trouble = timer_reply and timer_reply[0] in TIMER_TROUBLE
             if speak_first:
+                line = say_line(timer_reply[0]) if trouble else line  # shown, the sound may be off by now
                 remember(text, line)
                 emit(notify, "Ready", line)
                 return
             if not done:
                 line = say_line("media_lost" if song else "unsupported")
-            elif timer_reply and len(payload) == 1:
+            elif timer_reply and (trouble or len(payload) == 1):
                 line = say_line(timer_reply[0], **timer_reply[1])
             else:
                 line = default_line()

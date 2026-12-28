@@ -35,7 +35,7 @@ TOOLS = [
     {"type": "function", "function": {
         "name": "mac_command",
         "description": "Do one thing on the Mac: open, quit, hide, minimise or switch to an app, open a website or new tab, change Mac or "
-                       "Spotify volume, play, pause or skip music, play a named song, artist or playlist on Spotify, dark mode, set, check or cancel a timer or reminder, lock or sleep the Mac, start transcribing what they say.",
+                       "Spotify volume, play, pause or skip music, play a named song, artist or playlist on Spotify, dark mode, set, check, add time to or cancel a timer or reminder, lock or sleep the Mac, start transcribing what they say.",
         "parameters": {"type": "object", "properties": {"command": {
             "type": "string", "description": "A short plain command, e.g. 'open Spotify', 'play Queen on Spotify' or 'set a timer for 5 minutes'"}},
             "required": ["command"]}}},

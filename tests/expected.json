@@ -107,8 +107,24 @@
  "how long is left": [
   "timers: 2"
  ],
+ "add 5 minutes": [
+  "timers: 2"
+ ],
+ "give me ten more minutes": [
+  "timers: 2"
+ ],
+ "another five minutes please": [
+  "timers: 2"
+ ],
+ "add 5 minutes to the timer": [
+  "timers: 2"
+ ],
+ "set another timer for 5 minutes": [
+  "asks the LLM",
+  "timers: 3"
+ ],
  "cancel the timer": [
-  "timers: 1"
+  "timers: 2"
  ],
  "cancel all timers": [],
  "lock the screen": [

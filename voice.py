@@ -60,6 +60,7 @@ REPLIES = {
     "timer_set": ["[cheerful] Timer's set.", "On it. I'll let you know.", "Done, counting down."],
     "reminder_set": ["Got it, I'll remind you.", "[cheerful] Sure, I'll give you a shout."],
     "timer_check": ["{left} left.", "You've got {left} to go."],
+    "timer_add": ["Added. {left} left now.", "[cheerful] Sure, that's {left} to go."],
     "timer_cancel": ["Timer cancelled.", "[sighing] Fine, no timer then."],
     "timers_cancel": ["All timers cancelled.", "Cleared them all."],
     "timer_none": ["[chuckling] There's no timer running."],

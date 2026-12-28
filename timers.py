@@ -47,6 +47,14 @@ def parse_duration(text):
     return int(total) or None
 
 
+def parse_extra(text):
+    """How much longer they want: 'five more minutes', 'add 5 minutes to the 10 minute timer' -> 300."""
+    t = re.sub(r"\banother\b", "a", text.lower())
+    t = _digits(re.sub(r"\b(?:more|extra|additional)\s+", "", t))
+    t = re.sub(rf"\b(?:the|my|that|this)\s+(?:{DURATION.pattern}\s+(?:and\s+)?)+(?:timer|reminder|alarm|one|1)\b", "", t)  # which timer, not how much
+    return parse_duration(t)
+
+
 def parse_reminder(text):
     """What to remind about: the part after 'to', minus any duration. 'remind me in 5 min to call mum' -> 'call mum'."""
     m = re.search(r"\bto\s+(.+)$", _digits(text))
@@ -128,6 +136,17 @@ def run_timer(action, text):
             return ("timer_none", {})
         if action == "timer_check":
             return ("timer_check", {"left": say_duration(TIMERS[0]["end"] - time.time())})
+        if action == "timer_add":
+            t = next((t for t in TIMERS if t["end"] > time.time()), None)  # the one ending soonest, not one about to go off
+            if not t:
+                return ("timer_none", {})
+            secs = parse_extra(text)
+            if not secs:
+                return ("timer_unclear", {})
+            t["end"] += secs
+            t["secs"] += secs  # both, so cancel still knows which was set last
+            TIMERS.sort(key=lambda x: x["end"])
+            return ("timer_add", {"left": say_duration(t["end"] - time.time())})
         if re.search(r"\ball\b", text.lower()):
             TIMERS.clear()
             return ("timers_cancel", {})
