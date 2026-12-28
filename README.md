@@ -48,7 +48,7 @@ Add, remove or fix apps in the **Apps** tab of the window, then restart Core. Th
 
 Timers and reminders: "set a timer for 5 minutes", "remind me in 20 minutes to call Mum", "how long is left?", "cancel the timer". Each one counts down live in the window, and he tells you when it's done.
 
-Dictation: say "Hey Core, transcribe" and Core lights up (a little waveform shows at the bottom of the screen if Core is hidden or minimised). Talk as long as you like, then say "Hey Core, stop transcribing" and the text is pasted where your cursor is (and left on the clipboard). It uses Fish Audio's `transcribe-2-pro`, which leaves out filler words and learns names from your dictionary. If Fish can't answer, `gpt-4o-mini-transcribe` takes over through your OpenAI or OpenRouter key. You can swap the two in **Settings**. Every dictation is saved to `~/Library/Application Support/Core/dictations.jsonl`.
+Dictation: say "Hey Core, transcribe" and Core lights up (a little waveform shows at the bottom of the screen if Core is hidden or minimised). Talk as long as you like, then say "Hey Core, stop transcribing" and the text is pasted where your cursor is (and left on the clipboard). It uses Fish Audio's `transcribe-2-pro`, which leaves out filler words and learns names from your dictionary. If Fish can't answer, `gpt-4o-mini-transcribe` takes over through your OpenAI or OpenRouter key. You can swap the two in **Settings**. Every dictation is saved to `~/Library/Application Support/Core/dictations.jsonl`. Say "Hey Core, paste that again" to paste the last one wherever your cursor is now.
 
 The **Personality** tab changes how Core talks and what he knows about you. It saves to `personality.json`, which is gitignored.
 

@@ -24,7 +24,7 @@ import voice
 from brains import LLM_MODEL, quick_llm
 from conversation import START as CHAT_START, VOICES as CHAT_VOICES, Conversation
 from decisions import GATE, about_highlighted, ask, decide, needs_hands, song_wanted, split_actions
-from dictation import SCRIBE, START as DICTATE_START, STT_MODELS, WHISPERS, Dictation, paste
+from dictation import PASTE_AGAIN, PASTE_WORDS, SCRIBE, START as DICTATE_START, STT_MODELS, WHISPERS, Dictation, last_dictation, paste
 from errand import STOP, Errand
 from hands import Hands
 from mac import ACTIONS, fix_names, run_browser, spotify_find
@@ -50,7 +50,7 @@ COMMAND = (r"(?:(?:can|could|would) you|please|start|stop|open|close|quit|launch
            r"make|create|write|add|find|search|click|type|send|scroll|press|put on|"
            r"tran\w*|trench\w*|dictate|record)\b")
 WAKE = re.compile(rf"(?:\b(?:hey|hi|hay|okay|ok)\W+(?:{NAMES})\b|^\W*(?:{JOINED})\b|^\W*(?:core|cor|cora)\s*,"
-                  rf"|^\W*(?:(?:hey|hi|hay|high|pay)\W+(?:{NAMES}|{SOUNDALIKES})|a\W+core)\W+(?={COMMAND}))\W*", re.I)
+                  rf"|^\W*(?:(?:hey|hi|hay|high|pay)\W+(?:{NAMES}|{SOUNDALIKES})|a\W+core)\W+(?={COMMAND}|{PASTE_WORDS}))\W*", re.I)
 # Dictation can start with the whole phrase being just the command ("start recording", "transcribe"), bare "record" is too common
 HEYISH = rf"(?:(?:hey|hi|hay|high|pay|a|at|so|okay|ok|take|hate)\W+)?(?:{NAMES}|{SOUNDALIKES}|all|or)|{JOINED}"
 DICTATE_CALL = re.compile(
@@ -163,6 +163,24 @@ def memory_turn(text, notify, follow_up=False):
     memory_asked["at"] = time.time()  # the clock starts once he's finished asking
     emit(notify, "Ready", line)
     return key in ("mem_ask", "mem_what")
+
+
+def only_mentioned(text, wake):
+    """"Never say hey Core, paste that again" isn't asking for it, and pasting can't be taken back."""
+    return bool(text[:wake.start()].strip(" .,!?") and PASTE_AGAIN.match(text[wake.end():]))
+
+
+def paste_again(notify):
+    """Pastes the last dictation at the cursor, without pressing Enter."""
+    text = last_dictation()
+    words = len(text.replace("[missing part]", "").split()) if text else 0
+    if words:
+        paste(text)
+        emit(notify, "Ready", f"Pasted {words} words again" + (", but part of it is missing" if "[missing part]" in text else ""))
+    else:
+        line = say_line("paste_failed" if text else "paste_none")
+        say(line, notify)
+        emit(notify, "Ready", line)
 
 
 def emit(notify, state, detail=""):
@@ -578,6 +596,9 @@ def run_voice_assistant(notify=None, controls=None, mode="ptt", mic="", auto_ent
                     start_dictation()
                 elif CHAT_START.match(text.strip()):
                     start_chat()
+                elif PASTE_AGAIN.match(text.strip()):
+                    print(f"\n> pasting again: {text!r}")
+                    paste_again(notify)
                 elif errand.waiting() and text.strip():
                     print(f"\n> answered: {text!r}")
                     run_errand(text)
@@ -747,7 +768,9 @@ def run_voice_assistant(notify=None, controls=None, mode="ptt", mic="", auto_ent
             run_turn("start transcribing", ms)
             return
         m = WAKE.search(text) or JUST_NAME.match(text)
-        if m:
+        if m and only_mentioned(text, m):
+            print(f"\n  (only mentioned: {text!r})")
+        elif m:
             print(f"\n  (wake: {text!r})")
             rest = text[m.end():].strip(" .,!?")
             rest = "" if JUST_NAME.match(rest) or JUST_NAME.match(text) else rest

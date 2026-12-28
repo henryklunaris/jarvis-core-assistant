@@ -78,6 +78,8 @@ REPLIES = {
     "mem_kept": ["Alright, I'll keep it."],
     "mem_never": ["No problem."],
     "mem_all": ["You can clear all of it in the Memory tab. I won't do that by voice."],
+    "paste_none": ["There's no dictation saved to paste yet."],
+    "paste_failed": ["Your last dictation didn't get written down, so there's nothing to paste."],
     "highlight_first": ["Highlight the text first, then ask me again."],
     "unsupported": ["[chuckling] I know what you want, I just can't do that one yet."],
 }

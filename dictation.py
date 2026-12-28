@@ -18,6 +18,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIBE = r"(?:transcri\w*|(?:tran\w*|trench\w*|trend|change)\s?(?:s?crib\w*|club)|dictat\w*|record\w*)"
 START = re.compile(rf"^\W*(?:(?:please|can you|could you)\s+)?(?:start\s+)?(?:{SCRIBE}|take notes)"
                    r"(?:\s+(?:this|this meeting|this call|notes|mode|now|please|for me))?\W*$", re.I)
+PASTE_WORDS = (r"(?:(?:please|can you|could you)\s+)?(?:repaste\s+(?:that|it|this)|(?:re)?paste\s+(?:(?:that|it|this)\s+again|"
+               r"(?:(?:my|the|that)\s+)?(?:last|previous)\s+(?:dictation|transcription|transcript)(?:\s+again)?))(?:\s+(?:here|please|for me))*\W*$")
+PASTE_AGAIN = re.compile(rf"^\W*{PASTE_WORDS}", re.I)
 
 USER_VOCAB = os.path.join(HERE, "vocabulary.json")  # your own words, gitignored
 VOCAB = []
@@ -68,6 +71,31 @@ def paste(text, enter=False):
     if enter:
         time.sleep(0.3)  # let the paste land before sending it
         subprocess.run(["osascript", "-e", 'tell application "System Events" to key code 36'], check=True)
+
+
+def save_dictation(entry):
+    with open(HISTORY, "ab+") as f:
+        if f.tell():
+            f.seek(-1, os.SEEK_END)
+            if f.read(1) != b"\n":
+                f.write(b"\n")  # the last save was cut short, so don't join onto it
+        f.write((json.dumps(entry) + "\n").encode())
+
+
+def last_dictation():
+    """The newest saved dictation, or None."""
+    last = None
+    if os.path.exists(HISTORY):
+        with open(HISTORY, encoding="utf-8", errors="replace") as f:
+            for line in f:
+                try:
+                    item = json.loads(line)
+                except ValueError:
+                    continue  # skip a half-written line
+                text = item.get("text") if isinstance(item, dict) else None
+                if isinstance(text, str) and text.strip():
+                    last = text
+    return last
 
 
 def key_terms():
@@ -174,9 +202,7 @@ class Dictation:
         text = self.stop_rx.sub("", text).strip(" ,")
         text = fix_vocab(strip_prompt(text)) if text else ""
         if text:
-            with open(HISTORY, "a", encoding="utf-8") as f:
-                entry = {"time": time.strftime("%Y-%m-%d %H:%M:%S"), "text": text, **({"failed_parts": failed} if failed else {})}
-                f.write(json.dumps(entry) + "\n")
+            save_dictation({"time": time.strftime("%Y-%m-%d %H:%M:%S"), "text": text, **({"failed_parts": failed} if failed else {})})
         return text, failed, len(self.chunks)
 
     def _transcribe(self, audio, part, words=0):
