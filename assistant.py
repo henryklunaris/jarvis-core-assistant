@@ -697,7 +697,7 @@ def run_voice_assistant(notify=None, controls=None, mode="ptt", mic="", auto_ent
 
     def start_dictation():
         print(f"\n> dictation started")
-        if not (keys.FISH or keys.OPENAI or keys.OPENROUTER):
+        if not (local.on or keys.FISH or keys.OPENAI or keys.OPENROUTER):
             emit(notify, "Something went wrong", "Dictation needs a Fish Audio, OpenRouter or OpenAI key")
             return
         try:

@@ -1,5 +1,7 @@
 """The Local setting never goes online, and knows Core's own phrases when TinyASR misspells them."""
 import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest import mock
@@ -78,6 +80,18 @@ class Local(unittest.TestCase):
     def test_a_typo_still_reports_the_failed_part(self):
         with mock.patch.object(local, "load_words", side_effect=ValueError("typo")):
             self.assertEqual(self.dictate(*[ValueError("typo")] * 3)[1], 1)
+
+    def test_curly_quotes_survive_in_the_app(self):
+        """The Mac app runs without a language set, where Python would read the answer as ascii."""
+        folder = tempfile.mkdtemp()
+        program = os.path.join(folder, "transcribe")
+        with open(program, "w", encoding="utf-8") as f:
+            f.write("#!/bin/sh\necho '{\"text\": \"\u201chi\u201d\u2026\"}'\n")
+        os.chmod(program, 0o755)
+        code = f"import local, numpy as np; local.find = lambda: ({program!r}, '.'); print(ascii(local.write_down(np.zeros(1600), 16000)))"
+        done = subprocess.run([sys.executable, "-X", "utf8=0", "-c", code], cwd=local.HERE, capture_output=True, text=True,
+                              env={"LC_ALL": "C", "PYTHONCOERCECLOCALE": "0", "PATH": os.environ["PATH"]})
+        self.assertEqual(done.stdout.strip(), ascii("\u201chi\u201d\u2026"), done.stderr[-300:])
 
     def test_misheard_calls(self):
         for t in ("Hey, core chunch.", "Hey, coranscribe.", "A cool transcribed", "A core transcribe."):

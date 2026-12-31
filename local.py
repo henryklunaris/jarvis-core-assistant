@@ -53,7 +53,7 @@ def write_down(audio, rate, words=()):
     with tempfile.TemporaryDirectory() as folder:
         clip = os.path.join(folder, "clip.wav")
         sf.write(clip, audio, rate)
-        done = subprocess.run([program, model, "--hints", hints, clip], capture_output=True, text=True, timeout=60)
+        done = subprocess.run([program, model, "--hints", hints, clip], capture_output=True, encoding="utf-8", errors="replace", timeout=60)  # the app's own default is ascii, which chokes on curly quotes
     if done.returncode:
         raise RuntimeError(f"TinyASR stopped: {done.stderr.strip()[-200:]}")
     return json.loads(done.stdout)["text"].strip()
