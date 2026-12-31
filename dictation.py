@@ -2,10 +2,11 @@
 import io, os, re, json, time, base64, subprocess
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np, requests, soundfile as sf
+import local
 from paths import FAILED_DIR, HISTORY
 
 WHISPERS = (("Large, best with names", "large-v3-turbo"), ("Small, less memory", "small.en"))  # about 2.1 GB and 0.9 GB while running
-STT_MODELS = (("Fish Transcribe 2", "fish"), ("GPT-4o mini Transcribe", "openai"))  # the first is the default, the other is the backup
+STT_MODELS = (("Fish Transcribe 2", "fish"), ("GPT-4o mini Transcribe", "openai"), ("Local, TinyASR", "tiny"))  # the first is the default. The first two back each other up, Local never goes online
 FISH_MODEL, MODEL = "transcribe-2-pro", "openai/gpt-4o-mini-transcribe"
 PROMPT = ("The following is a transcript of a person talking, you can remove and duplicated words and any fillers words. "
           "If its a longer transcript put into paragraphs for better readability.")
@@ -139,24 +140,36 @@ def ask_openai(wav, openai_key, openrouter_key):
 class Dictation:
     def __init__(self, names, get_key, sample_rate, model=STT_MODELS[0][1]):
         """get_key() -> (Fish, OpenAI, OpenRouter) keys, any can be missing."""
+        self.active, self.using = False, model
         self.model = model
         self.stop_rx = re.compile(rf"(?:\b(?:hey|hi|hay|okay|ok)\W+(?:(?:{names})\W+)?|(?:^|(?<=[.!?]\s))core\W+)?\b(?:stop|end|finish)\W+(?:the\W+)?"
                                   rf"{SCRIBE}\W*$", re.I)
         self.get_key, self.rate = get_key, sample_rate
         self.pool = ThreadPoolExecutor(3)
-        self.active = False
 
     def start(self):
-        self.active, self.started = True, time.time()
+        self.started = time.time()
+        self.using, self.active = self.model, True  # changing the setting halfway waits for the next one
         self.stamp = time.strftime("%Y-%m-%d %H-%M-%S")
         self.buffer, self.chunks, self.breaks, self.last_end = [], [], set(), None
         self.words = 0  # how many words Whisper heard in the buffer, without the stop phrase
+
+    @property
+    def model(self):
+        return self._model
+
+    @model.setter
+    def model(self, name):
+        """Picking Local halfway counts straight away and sticks, so nothing recorded on it goes online."""
+        self._model = name
+        if self.active and name == "tiny":
+            self.using = "tiny"
 
     def timed_out(self):
         return self.active and time.time() - self.started > MAX_SECS
 
     def add(self, audio, heard, ended=None):
-        """Keep this phrase, returns True if it was the stop command. ended is when they stopped talking."""
+        """Keep this phrase, returns True if it was the stop command. heard is None if listening failed. ended is when they stopped talking."""
         if ended and self.last_end and ended - len(audio) / self.rate - self.last_end >= PAUSE_SECS:
             if sum(map(len, self.buffer)) >= 8 * self.rate:
                 self._send()
@@ -164,8 +177,8 @@ class Dictation:
                 self.breaks.add(len(self.chunks))  # a long pause came before this chunk
         self.last_end = ended
         self.buffer.append(audio)
-        self.words += len(self.stop_rx.sub("", heard).split())
-        stop = bool(self.stop_rx.search(heard)) or self.timed_out()
+        self.words += LOST_WORDS if heard is None else len(self.stop_rx.sub("", heard).split())  # unknown, so a blank answer isn't trusted
+        stop = bool(self.stop_rx.search(heard or "")) or self.timed_out()
         if stop or sum(map(len, self.buffer)) >= CHUNK_SECS * self.rate:
             self._send()
         return stop
@@ -174,14 +187,14 @@ class Dictation:
         text = ""
         for i, part in enumerate(parts):
             if part.strip(" ,."):
-                paragraph = (self.model == "fish" and i in self.breaks and text.endswith((".", "!", "?"))
+                paragraph = (self.using == "fish" and i in self.breaks and text.endswith((".", "!", "?"))
                              and len(text.rsplit("\n\n", 1)[-1].split()) >= PARAGRAPH_WORDS)
                 text += ("\n\n" if paragraph else " ") + part.strip()
         return text.strip()
 
     def _send(self):
         if self.buffer:
-            self.chunks.append(self.pool.submit(self._transcribe, np.concatenate(self.buffer), len(self.chunks) + 1, self.words))
+            self.chunks.append(self.pool.submit(self._transcribe, np.concatenate(self.buffer), len(self.chunks) + 1, self.words, self.using))
             self.buffer, self.words = [], 0
 
     def finish(self):
@@ -197,6 +210,8 @@ class Dictation:
                 parts.append("[missing part]")  # marks the gap, so it's obvious something is missing
                 print(f"  dictation chunk {i + 1} of {len(self.chunks)} failed: {exc}")
         if parts:
+            if self.using == "tiny" and parts[-1] != "[missing part]":
+                parts[-1] = self._fix_ending(parts[-1])
             parts[-1] = self.stop_rx.sub("", parts[-1])  # before joining, a new paragraph would hide the start of the stop phrase
         text = self._join(parts)
         text = self.stop_rx.sub("", text).strip(" ,")
@@ -205,13 +220,24 @@ class Dictation:
             save_dictation({"time": time.strftime("%Y-%m-%d %H:%M:%S"), "text": text, **({"failed_parts": failed} if failed else {})})
         return text, failed, len(self.chunks)
 
-    def _transcribe(self, audio, part, words=0):
+    def _fix_ending(self, text):
+        """Only touches the last words, and only if that makes them the stop phrase."""
+        for rx, right in local.load_words()[1]:
+            for m in rx.finditer(text):
+                fixed = text[:m.start()] + right
+                if not re.search(r"\w", text[m.end():]) and self.stop_rx.search(fixed):
+                    return fixed
+        return text
+
+    def _transcribe(self, audio, part, words, model):
         wav = io.BytesIO()
         sf.write(wav, audio, self.rate, format="WAV")
         fish_key, openai_key, openrouter_key = self.get_key()
         engines = {"fish": fish_key and (lambda: ask_fish(wav.getvalue(), fish_key)),
                    "openai": (openai_key or openrouter_key) and (lambda: ask_openai(wav.getvalue(), openai_key, openrouter_key))}
-        order = [name for name in sorted(engines, key=lambda n: n != self.model) if engines[name]]  # the chosen one first, then the backup
+        order = [name for name in sorted(engines, key=lambda n: n != model) if engines[name]]  # the chosen one first, then the backup
+        if model == "tiny":  # nothing online, not even as a backup
+            engines, order = {"tiny": lambda: local.write_down(audio, self.rate, key_terms())}, ["tiny"]
         problem, silent = RuntimeError("no key for transcribing"), False
         for name in order:
             for attempt in range(3):

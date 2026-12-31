@@ -24,9 +24,10 @@ import voice
 from brains import LLM_MODEL, quick_llm
 from conversation import START as CHAT_START, VOICES as CHAT_VOICES, Conversation
 from decisions import GATE, about_highlighted, ask, decide, needs_hands, song_wanted, split_actions
-from dictation import PASTE_AGAIN, PASTE_WORDS, SCRIBE, START as DICTATE_START, STT_MODELS, WHISPERS, Dictation, last_dictation, paste
+from dictation import PASTE_AGAIN, PASTE_WORDS, SCRIBE, START as DICTATE_START, STT_MODELS, WHISPERS, Dictation, key_terms, last_dictation, paste
 from errand import STOP, Errand
 from hands import Hands
+import local
 from mac import ACTIONS, fix_names, run_browser, spotify_find
 from paths import CLIPS_DIR
 from timers import run_timer, start_timer_loop, timer_done_line
@@ -457,7 +458,17 @@ def load_whisper(name):
     return model
 
 
+def load_ears(name):
+    """Whisper, or "tiny" for the Local setting, which needs no loading."""
+    if name == "tiny":
+        print(f"local: {local.problem() or 'TinyASR hears everything, no whisper'}")
+        return name
+    return load_whisper(name)
+
+
 def ready_text(wake):
+    if local.on and (wrong := local.problem()):
+        return wrong
     return "Say \u201cHey Core\u201d and your command" if wake else "Ready when you are"
 
 
@@ -465,15 +476,17 @@ def ready_text(wake):
 def run_voice_assistant(notify=None, controls=None, mode="ptt", mic="", auto_enter=False, chat_voice=CHAT_VOICES[0][1], tts_model=voice.TTS_MODEL,
                         brain="openrouter", stt_model=STT_MODELS[0][1], point=None, whisper=WHISPERS[0][1]):
     voice.TTS_MODEL = tts_model
-    print("loading whisper...")
-    emit(notify, "Starting", "Loading Whisper\u2026")
+    local.on = stt_model == "tiny"
+    hears = "tiny" if local.on else whisper
+    print("loading what hears you...")
+    emit(notify, "Starting", "Getting ready\u2026" if hears == "tiny" else "Loading Whisper\u2026")
     try:
-        ears = [load_whisper(whisper)]
+        ears = [load_ears(hears)]
     except Exception as exc:  # most likely offline before the big one was ever downloaded
-        print(f"  whisper {whisper} won't load: {exc}")
-        whisper = WHISPERS[1][1]
-        ears = [load_whisper(whisper)]
-    wanted_ears, hearing, swapping = [whisper], threading.Lock(), threading.Lock()
+        print(f"  {hears} won't load: {exc}")
+        hears = WHISPERS[1][1]
+        ears = [load_whisper(hears)]
+    whisper_pick, wanted_ears, hearing, swapping = [whisper], [hears], threading.Lock(), threading.Lock()
     rec = Recorder(mic)
     busy = threading.Lock()
     armed_until = [0.0]
@@ -565,26 +578,43 @@ def run_voice_assistant(notify=None, controls=None, mode="ptt", mic="", auto_ent
     def transcribe(audio, prompt, drop_noise=False):
         t = time.time()
         with hearing:  # one at a time on the graphics chip
+            if ears[0] == "tiny":
+                return local.fix_phrases(local.write_down(audio, SAMPLE_RATE, key_terms())), int((time.time() - t) * 1000)
             segs, _ = ears[0].transcribe(audio, language="en", beam_size=1, vad_filter=True, initial_prompt=prompt)
             segs = [s for s in segs if not drop_noise or s.no_speech_prob <= NO_SPEECH_MAX]
         return " ".join(s.text.strip() for s in segs).strip(), int((time.time() - t) * 1000)
 
-    def swap_whisper(name):
+    def pick_ears():
+        """Local hears everything with TinyASR, anything else uses the Whisper they picked."""
+        local.on = dictation.model == "tiny"
+        name = "tiny" if local.on else whisper_pick[0]
+        if name != wanted_ears[0]:
+            wanted_ears[0] = name
+            threading.Thread(target=swap_ears, args=(name,), daemon=True).start()
+
+    def swap_ears(name):
         """Loads the other one while the current one keeps listening."""
         with swapping:
             if name != wanted_ears[0]:
                 return  # they've already picked again
             try:
-                new = load_whisper(name)
+                new = load_ears(name)
             except Exception as exc:
-                print(f"  whisper {name} won't load: {exc}")
+                print(f"  {name} won't load: {exc}")
+                if name != wanted_ears[0]:
+                    return  # they've picked something else meanwhile
+                wanted_ears[0] = None  # so picking it again tries again
                 if not busy.locked() and not chat.active and not rec.dictating:
                     emit(notify, "Something went wrong", "Couldn't get that Whisper, so I'm keeping the one I had")
                     time.sleep(4)
                     emit(notify, "Ready", ready_text(rec.wake))
                 return
+            if name != wanted_ears[0]:
+                return
             with hearing:
                 ears[0] = new
+            if not busy.locked() and not chat.active and not rec.dictating:
+                emit(notify, "Ready", ready_text(rec.wake))  # says so if Local isn't set up
 
     def save_clip(audio):
         if not SAVE_CLIPS:
@@ -688,7 +718,11 @@ def run_voice_assistant(notify=None, controls=None, mode="ptt", mic="", auto_ent
         rec.sync_mic()
 
     def dictate_turn(audio, ended):
-        heard, _ = transcribe(audio, None, drop_noise=True)  # local Whisper only listens for the stop phrase
+        try:
+            heard, _ = transcribe(audio, None, drop_noise=True)  # only to catch the stop phrase
+        except Exception as exc:
+            print(f"  couldn't listen for the stop phrase: {exc}")
+            heard = None  # still keep what they said
         print(f"  (dictating: {heard!r})")
         if dictation.add(audio, heard, ended):
             finish_dictation()
@@ -878,10 +912,11 @@ def run_voice_assistant(notify=None, controls=None, mode="ptt", mic="", auto_ent
             elif isinstance(command, tuple) and command[0] == "brain":
                 chat_options["brain"] = command[1]
             elif isinstance(command, tuple) and command[0] == "whisper":
-                wanted_ears[0] = command[1]
-                threading.Thread(target=swap_whisper, args=(command[1],), daemon=True).start()
+                whisper_pick[0] = command[1]
+                pick_ears()
             elif isinstance(command, tuple) and command[0] == "stt_model":
                 dictation.model = command[1]
+                pick_ears()
             elif command == "dictate":  # from the character's menu
                 if rec.dictating:
                     rec.flush = stop_asked[0] = True

@@ -76,10 +76,10 @@ BRAIN_INFO = ("Core runs the official Claude Code or Codex app on your Mac with 
               "If a plan stops answering, Core tells you and uses OpenRouter for the rest of that chat.")
 KEEP_FOR = (("1 day", 1), ("7 days", 7), ("30 days", 30), ("Forever", 0))  # how long recordings stay on the Mac
 PRIVACY = (
-    ("Your Mac", "Listening for \u201cHey Core\u201d, and keeping your memories and history.", "Everything the mic hears. Whisper listens for \u201cHey Core\u201d on your Mac and ignores anything that isn't for Core, keeping a recording for as long as you choose below. The log of what you say to him is cleared on the same timer. Your dictations, memories and log are in Library/Application Support/Core, and aren't encrypted."),
+    ("Your Mac", "Listening for \u201cHey Core\u201d, and keeping your memories and history.", "Everything the mic hears. Whisper, or TinyASR if you pick Local, listens for \u201cHey Core\u201d on your Mac and ignores anything that isn't for Core, keeping a recording for as long as you choose below. The log of what you say to him is cleared on the same timer. Your dictations, memories and log are in Library/Application Support/Core, and aren't encrypted."),
     ("Jev", "The words in your commands.", "Only the words after \u201cHey Core\u201d, like \u201copen Spotify\u201d, to work out what to do. If Jev doesn't answer, Claude Haiku on OpenRouter gets them instead."),
-    ("OpenRouter, or your Claude or ChatGPT plan", "Questions, chats and summaries, with what\u2019s needed to answer them.", "Questions go to Claude Haiku on OpenRouter, and so do live chats unless you pick a plan in Brain. Your last 5 commands go too when they're needed to follow you. Claude's replies in a linked chat go too, to be summed up. What you write in Personality goes with them, and so do any memories that fit what you asked, the text you've highlighted when you ask about it, and the names and text on screen when you ask Core to do something inside an app. Dictation audio only goes to OpenAI, directly or through OpenRouter, if you choose it in Settings or Fish can't answer."),
-    ("Fish Audio", "Your voice in live chats and dictation, and the words Core says.", "Everything your mic hears during a live chat. Dictation audio, only between \u201ctranscribe\u201d and \u201cstop transcribing\u201d, with your dictionary words so it spells them right. Otherwise only the text of its replies, to turn into its voice."),
+    ("OpenRouter, or your Claude or ChatGPT plan", "Questions, chats and summaries, with what\u2019s needed to answer them.", "Questions go to Claude Haiku on OpenRouter, and so do live chats unless you pick a plan in Brain. Your last 5 commands go too when they're needed to follow you. Claude's replies in a linked chat go too, to be summed up. What you write in Personality goes with them, and so do any memories that fit what you asked, the text you've highlighted when you ask about it, and the names and text on screen when you ask Core to do something inside an app. Dictation audio only goes to OpenAI, directly or through OpenRouter, if you choose it in Settings or Fish can't answer, and never with Local."),
+    ("Fish Audio", "Your voice in live chats and dictation, and the words Core says.", "Everything your mic hears during a live chat. Dictation audio, only between \u201ctranscribe\u201d and \u201cstop transcribing\u201d, with your dictionary words so it spells them right, and none of it if you pick Local. Otherwise only the text of its replies, to turn into its voice."),
 )
 KEY_ROWS = (
     ("TypeSafe", "TYPESAFE_API_KEY", "Jev, decides what each command means"),
@@ -431,9 +431,9 @@ class AppDelegate(NSObject):
         page.addSubview_(self.mic_message)
         self.enter_box = self._switch(page, y - 62, "Press Enter after pasting", "Sends your dictation straight away.",
                                       self.auto_enter, "autoEnterChanged:")
-        self.whisper_menu = self._choice(page, y - 102, "Hearing you", "Runs on your Mac. Small saves about 1 GB of memory.",
+        self.whisper_menu = self._choice(page, y - 102, "Hearing you", "Small saves about 1 GB of memory. Not used with Local.",
                                          [n for n, _ in WHISPERS], [m for _, m in WHISPERS].index(self.whisper), "whisperChanged:")
-        self.stt_menu = self._choice(page, y - 142, "Transcribing", "For dictation. The other one is the backup.",
+        self.stt_menu = self._choice(page, y - 142, "Transcribing", "Local stays on your Mac, and hears \u201cHey Core\u201d too.",
                                      [n for n, _ in STT_MODELS], [m for _, m in STT_MODELS].index(self.stt_model), "sttModelChanged:")
         self.voice_menu = self._choice(page, y - 182, "Conversation voice", "From the next chat.",
                                        [n for n, _ in VOICES], [v for _, v in VOICES].index(self.chat_voice), "chatVoiceChanged:")
