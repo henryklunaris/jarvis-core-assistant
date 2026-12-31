@@ -431,8 +431,10 @@ class AppDelegate(NSObject):
         page.addSubview_(self.mic_message)
         self.enter_box = self._switch(page, y - 62, "Press Enter after pasting", "Sends your dictation straight away.",
                                       self.auto_enter, "autoEnterChanged:")
-        self.whisper_menu = self._choice(page, y - 102, "Hearing you", "Small saves about 1 GB of memory. Not used with Local.",
-                                         [n for n, _ in WHISPERS], [m for _, m in WHISPERS].index(self.whisper), "whisperChanged:")
+        self.whisper_menu = self._choice(page, y - 102, "Hearing you", "", [], -1, "whisperChanged:")
+        self.whisper_note = label("", NSMakeRect(24, y - 104, 330, 18), 11, SOFT, 0.0)
+        page.addSubview_(self.whisper_note)
+        self._show_ears()
         self.stt_menu = self._choice(page, y - 142, "Transcribing", "Local stays on your Mac, and hears \u201cHey Core\u201d too.",
                                      [n for n, _ in STT_MODELS], [m for _, m in STT_MODELS].index(self.stt_model), "sttModelChanged:")
         self.voice_menu = self._choice(page, y - 182, "Conversation voice", "From the next chat.",
@@ -591,10 +593,22 @@ class AppDelegate(NSObject):
             box.didChangeText()
         self.persona_message.setStringValue_("Original manner is back, press Save to keep it")
 
+    @objc.python_method
+    def _show_ears(self):
+        """Local hears with TinyASR, so there's no Whisper to pick. Their choice comes back when Local is off."""
+        tiny = self.stt_model == "tiny"
+        self.whisper_menu.removeAllItems()
+        self.whisper_menu.addItemsWithTitles_(["TinyASR"] if tiny else [n for n, _ in WHISPERS])
+        self.whisper_menu.selectItemAtIndex_(0 if tiny else [m for _, m in WHISPERS].index(self.whisper))
+        self.whisper_menu.setEnabled_(not tiny)
+        self.whisper_menu.setAlphaValue_(0.45 if tiny else 1.0)
+        self.whisper_note.setStringValue_("Local uses TinyASR for this too." if tiny else "Runs on your Mac. Small saves about 1 GB of memory.")
+
     def sttModelChanged_(self, sender):
         self.stt_model = STT_MODELS[sender.indexOfSelectedItem()][1]
         NSUserDefaults.standardUserDefaults().setObject_forKey_(self.stt_model, "stt_model")
         self.controls.put(("stt_model", self.stt_model))
+        self._show_ears()
 
     def whisperChanged_(self, sender):
         self.whisper = WHISPERS[sender.indexOfSelectedItem()][1]
