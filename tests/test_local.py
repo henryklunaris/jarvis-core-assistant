@@ -94,7 +94,7 @@ class Local(unittest.TestCase):
         self.assertEqual(done.stdout.strip(), ascii("\u201chi\u201d\u2026"), done.stderr[-300:])
 
     def test_misheard_calls(self):
-        for t in ("Hey, core chunch.", "Hey, coranscribe.", "A cool transcribed", "A core transcribe."):
+        for t in ("Hey, core chunch.", "Hey, coranscribe.", "A cool transcribed", "A core transcribe.", "I hate core transcribed."):
             self.assertRegex(local.fix_phrases(t), assistant.DICTATE_CALL, t)
         self.assertRegex(local.fix_phrases("Hey, corn. Open Spotify."), assistant.WAKE)
 
