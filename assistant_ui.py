@@ -81,6 +81,10 @@ PRIVACY = (
     ("OpenRouter, or your Claude or ChatGPT plan", "Questions, chats and summaries, with what\u2019s needed to answer them.", "Questions go to Claude Haiku on OpenRouter, and so do live chats unless you pick a plan in Brain. Your last 5 commands go too when they're needed to follow you. Claude's replies in a linked chat go too, to be summed up. What you write in Personality goes with them, and so do any memories that fit what you asked, the text you've highlighted when you ask about it, and the names and text on screen when you ask Core to do something inside an app. Dictation audio only goes to OpenAI, directly or through OpenRouter, if you choose it in Settings or Fish can't answer, and never with Local."),
     ("Fish Audio", "Your voice in live chats and dictation, and the words Core says.", "Everything your mic hears during a live chat. Dictation audio, only between \u201ctranscribe\u201d and \u201cstop transcribing\u201d, with your dictionary words so it spells them right, and none of it if you pick Local. Otherwise only the text of its replies, to turn into its voice."),
 )
+PRIVACY_LOCAL = {  # the lines that change when Transcribing is on Local
+    "Your Mac": "Listening for \u201cHey Core\u201d, writing up your dictation, and keeping your memories and history.",
+    "Fish Audio": "Your voice in live chats, and the words Core says. Not your dictation.",
+}
 KEY_ROWS = (
     ("TypeSafe", "TYPESAFE_API_KEY", "Jev, decides what each command means"),
     ("Fish Audio", "FISH_AUDIO_API_KEY", "His voice, live chats and dictation"),
@@ -412,15 +416,23 @@ class AppDelegate(NSObject):
     def _build_privacy(self):
         page = self._page("Privacy", "What stays here, and what gets sent where.",
                           "In Hey Core mode the mic is always on, but it\u2019s heard on your Mac first. Only what\u2019s listed here ever leaves it.")
+        self.privacy_lines = {}
         for i, (title, short, full) in enumerate(PRIVACY):
             y = PAGE_H - 160 - i * 76
             page.addSubview_(box(NSMakeRect(24, y, PAGE_W - 48, 64)))
             page.addSubview_(label(title, NSMakeRect(40, y + 33, PAGE_W - 130, 20), 14, weight=0.5))
-            page.addSubview_(label(short, NSMakeRect(40, y + 12, PAGE_W - 130, 18), 12, SOFT, 0.0))
+            self.privacy_lines[title] = label(short, NSMakeRect(40, y + 12, PAGE_W - 130, 18), 12, SOFT, 0.0)
+            page.addSubview_(self.privacy_lines[title])
             page.addSubview_(info(full, PAGE_W - 62, y + 21, 420))
         self.keep_menu = self._choice(page, 14, "Keep recordings and log for", "Dictation history and memories always stay.",
                                       [n for n, _ in KEEP_FOR], [d for _, d in KEEP_FOR].index(self.keep_days), "keepChanged:")
+        self._show_privacy()
         return page
+
+    @objc.python_method
+    def _show_privacy(self):
+        for title, short, _ in PRIVACY:
+            self.privacy_lines[title].setStringValue_(PRIVACY_LOCAL.get(title, short) if self.stt_model == "tiny" else short)
 
     @objc.python_method
     def _build_settings(self):
@@ -609,6 +621,7 @@ class AppDelegate(NSObject):
         NSUserDefaults.standardUserDefaults().setObject_forKey_(self.stt_model, "stt_model")
         self.controls.put(("stt_model", self.stt_model))
         self._show_ears()
+        self._show_privacy()
 
     def whisperChanged_(self, sender):
         self.whisper = WHISPERS[sender.indexOfSelectedItem()][1]
